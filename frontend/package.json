@@ -11,16 +11,16 @@
     "test": "npm run build && node tests/preview.mjs && node tests/customer.mjs && node tests/management.mjs && node tests/staff.mjs && node tests/auth.mjs && node tests/admin.mjs && node tests/profile.mjs"
   },
   "dependencies": {
+    "lucide-react": "^0.577.0",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "lucide-react": "^0.577.0"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "typescript": "~5.9.3",
-    "esbuild": "^0.27.0",
+    "esbuild": "^0.28.2",
     "playwright": "^1.58.2",
-    "prettier": "^3.8.0"
+    "prettier": "^3.8.0",
+    "typescript": "~5.9.3"
   }
 }
