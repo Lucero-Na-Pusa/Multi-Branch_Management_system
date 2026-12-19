@@ -1,0 +1,220 @@
+.auth-shell {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100dvh;
+  padding: clamp(1rem, 2vw, 2rem);
+  background: var(--surface);
+}
+.auth-poster {
+  --inset: clamp(2rem, 4vw, 5rem);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--poster);
+  color: var(--on-poster);
+  border-radius: var(--radius-ticket);
+  padding-top: var(--inset);
+  overflow: hidden;
+}
+.auth-poster .brand {
+  display: flex;
+  align-items: center;
+  color: inherit;
+  margin-inline: var(--inset);
+}
+.auth-poster p {
+  margin: clamp(2rem, 6vh, 5rem) var(--inset) 0;
+  font: var(--display);
+  letter-spacing: -0.065em;
+  font-size: min(3.94vw, 5rem);
+}
+.auth-poster em {
+  font-style: normal;
+  color: var(--accent);
+}
+.auth-art {
+  flex: 1;
+  min-height: 18rem;
+  position: relative;
+}
+.auth-art img {
+  position: absolute;
+  inset: 1% 6%;
+  width: 88%;
+  height: 98%;
+  object-fit: contain;
+}
+.auth-stub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 2px dashed rgb(213 204 255 / 45%);
+  padding: clamp(1.25rem, 3.5vh, 3rem) var(--inset);
+  font: 500 1.125rem/1 var(--wide);
+  letter-spacing: 0.08em;
+  color: var(--lavender-200);
+}
+.auth-stub::before,
+.auth-stub::after {
+  content: "";
+  position: absolute;
+  inset: -1.1rem auto auto -1.1rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.auth-stub::after {
+  left: auto;
+  right: -1.1rem;
+}
+.auth-stub i {
+  width: 8rem;
+  height: 1.75rem;
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 5px,
+    currentColor 5px 6px,
+    transparent 6px 8px,
+    currentColor 8px 12px,
+    transparent 12px 15px,
+    currentColor 15px 16px,
+    transparent 16px 18px
+  );
+}
+.auth-content {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 4.5rem 3vw;
+}
+.auth-content .auth-theme {
+  position: absolute;
+  inset: 0 0 auto auto;
+  border-radius: 50%;
+}
+.auth-panel {
+  width: min(100%, 26rem);
+  color: var(--muted);
+}
+.auth-panel h1 {
+  font-size: clamp(1.6rem, 2.65vw, 2.375rem);
+  margin-bottom: var(--space-2);
+}
+.auth-panel h1:focus {
+  outline: none;
+}
+.auth-panel p a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--primary);
+}
+.auth-panel form {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  color: var(--text);
+}
+.auth-panel .control input {
+  min-height: 3.25rem;
+  border-color: var(--line);
+}
+.auth-panel .control input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.auth-panel input[name="password"] {
+  padding-right: var(--space-12);
+}
+.auth-panel .btn[type="submit"] {
+  min-height: 3.25rem;
+  margin-top: var(--space-1);
+  font-size: 1rem;
+}
+.auth-demos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4) var(--space-2);
+  margin-top: var(--space-8);
+}
+.auth-demos > span {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--caption);
+}
+.auth-demos > span::before,
+.auth-demos > span::after {
+  content: "";
+  height: 1px;
+  background: var(--border);
+  flex: 1;
+}
+.auth-demos .btn {
+  padding-inline: var(--space-1);
+  font-size: 0.875rem;
+}
+.auth-demos .btn[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--on-selected);
+  border-color: var(--primary);
+}
+.auth-note {
+  display: block;
+  text-align: center;
+  margin-top: var(--space-5);
+}
+.auth-check {
+  --icon: 3rem;
+  color: var(--primary);
+  margin-bottom: var(--space-5);
+}
+.auth-organizations {
+  padding: 0;
+  color: var(--text);
+}
+.auth-organizations li {
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 52rem) {
+  .auth-shell {
+    display: block;
+    padding: var(--space-4);
+  }
+  .auth-poster {
+    --inset: var(--space-5);
+    flex-direction: row;
+    align-items: center;
+    padding: 0;
+    height: 7.5rem;
+  }
+  .auth-poster p,
+  .auth-stub {
+    display: none;
+  }
+  .auth-art {
+    min-height: 0;
+    height: 100%;
+    margin-right: 3rem;
+  }
+  .auth-content {
+    padding: var(--space-8) 1vw;
+    position: static;
+  }
+  .auth-content .auth-theme {
+    inset: 3.35rem 1.75rem auto auto;
+  }
+}
+@media (max-width: 25rem) {
+  .auth-demos .btn-content {
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .auth-poster .brand {
+    margin-right: 0;
+  }
+}

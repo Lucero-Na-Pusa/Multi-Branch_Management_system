@@ -13,6 +13,7 @@ import { Foundations } from "./demo/Foundations";
 import { Components, groups } from "./demo/Components";
 import { Dashboard } from "./demo/Dashboard";
 import { CustomerApp, customerPage } from "./customer/CustomerApp";
+import { AuthPreview } from "./auth/AuthPreview";
 import mark from "../../docs/identity-v2/pila.svg";
 import "./styles/demo.css";
 import "./styles/customer.css";
@@ -20,6 +21,7 @@ import "./styles/management.css";
 import "./styles/motion.css";
 
 const customer = document.body.dataset.app === "customer";
+const auth = document.body.dataset.app === "auth";
 const pages = [
   { label: "Foundations", href: "#foundations", icon: <Palette /> },
   { label: "Components", href: "#components", icon: <Boxes /> },
@@ -71,6 +73,7 @@ function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   useEffect(() => {
+    if (auth) return;
     document.title = customer
       ? current.label + " · Pila"
       : page.label + " · Pila Design System";
@@ -80,6 +83,14 @@ function App() {
     const id = setTimeout(() => setToast(null), 3600);
     return () => clearTimeout(id);
   }, [toast]);
+  if (auth)
+    return (
+      <AuthPreview
+        dark={dark}
+        toggleTheme={toggleTheme}
+        register={route === "#register"}
+      />
+    );
   const header = (
     <Navbar
       label="Design system"

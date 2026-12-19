@@ -128,6 +128,11 @@ export function CustomerDashboard({
                 </Button>
               )}
               {preview && (
+                <a className="row open-app" href="auth.html">
+                  Log in <ArrowUpRight />
+                </a>
+              )}
+              {preview && (
                 <a className="row open-app" href="customer.html#staff">
                   Staff dashboard <ArrowUpRight />
                 </a>

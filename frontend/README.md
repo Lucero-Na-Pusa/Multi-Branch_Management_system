@@ -2,6 +2,12 @@
 
 Open [index.html](index.html) after building. The preview runs from disk and loads its fonts locally. Keep the adjacent `docs/identity` and `docs/identity-v2` folders in place for source assets and the brand guide.
 
+## Login and registration preview
+
+Open [Log in](auth.html) or select **Log in** from the dashboard preview. Choose **Customer**, **Staff** or **Admin** to fill in a sample account, then select **Log in**. Customer and staff open the existing demo screens. Admin opens a read-only list of sample organizations.
+
+[Create an account](auth.html#register) checks the name, email, password length and confirmation. Use made-up details. This preview does not create accounts, save credentials, send login requests or restrict access to the demo pages. Real authentication and permissions require the backend.
+
 ## Customer navigation
 
 Open [customer.html](customer.html) or choose **Open customer app** in the dashboard preview. Home, Explore, My bookings and History use the same navigation links in a desktop sidebar and a mobile bottom bar. Help opens a dialog with a link back to the design system.
