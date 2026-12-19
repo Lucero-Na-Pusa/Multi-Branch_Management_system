@@ -1,0 +1,75 @@
+/* The gallery starts as it enters the viewport. One short sequence per play. */
+@media (prefers-reduced-motion: no-preference) {
+  .poses.playing img {
+    animation: stride 0.56s ease-in-out 4;
+  }
+  .playing .minute-hand,
+  .detail-art .minute-hand {
+    transform-origin: 194px 43px;
+    animation: tick 2.8s steps(5, end) 0.25s forwards;
+  }
+  .playing .pili-waiting .pili-body,
+  .detail-art .pili-waiting .pili-body {
+    transform-origin: 130px 209px;
+    animation: breathe 2.2s ease-in-out 2;
+  }
+  .playing .pili-done .pili-body,
+  .detail-art .pili-done .pili-body {
+    transform-origin: 130px 165px;
+    animation: hop 1.2s ease-in-out 0.4s 2;
+  }
+  .playing .confetti,
+  .detail-art .confetti {
+    transform-origin: 130px 94px;
+    animation: burst 1.2s ease-in-out 0.4s 2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.replay-pili {
+    display: none;
+  }
+}
+@keyframes stride {
+  50% {
+    transform: translateY(-3%) rotate(1.8deg);
+  }
+}
+@keyframes tick {
+  to {
+    transform: rotate(90deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    transform: rotate(-1.5deg) scaleY(0.976);
+  }
+}
+@keyframes hop {
+  0%,
+  75%,
+  100% {
+    transform: none;
+  }
+  18% {
+    transform: translateY(4px);
+  }
+  42% {
+    transform: translateY(-12px) rotate(3deg);
+  }
+  64% {
+    transform: translateY(2px);
+  }
+}
+@keyframes burst {
+  15% {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+  44% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  70% {
+    opacity: 0.55;
+  }
+}

@@ -1,0 +1,133 @@
+/* Pila foundations. Import this sheet once and set data-theme on the root. */
+@font-face {
+  font-family: "DM Sans";
+  src: url("../identity/dm-sans.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+/* Palette values remain constant. Only roles below change with the theme. */
+:root, [data-theme] {
+  --cobalt: #2946ef;
+  --lime: #d2fa66;
+  --ink: #101a35;
+  --mist: #e6ebff;
+  --paper: #f7f8fa;
+  --white: #ffffff;
+  --slate: #56607a;
+  --fog: #dce1ee;
+  --indigo: #213ebd;
+  --pine: #096345;
+  --mint: #d8f8e9;
+  --wine: #a3223d;
+  --blush: #ffe6eb;
+  --midnight: #0c1222;
+  --navy: #151e33;
+  --steel: #34405a;
+  --cloud: #b4bfd7;
+  --periwinkle: #a4b6ff;
+  --lavender: #c0cdff;
+  --deep-blue: #253766;
+  --deep-green: #123e34;
+  --deep-rose: #502437;
+  --seafoam: #87ecc6;
+  --rose: #ffa8b9;
+}
+
+:root {
+  --font-ui: "DM Sans", system-ui, sans-serif;
+  --type-display: 750 2.25rem/1.15 var(--font-ui);
+  --type-title: 700 1.5rem/1.25 var(--font-ui);
+  --type-heading: 700 1.125rem/1.35 var(--font-ui);
+  --type-body: 400 1rem/1.5 var(--font-ui);
+  --type-label: 600 .875rem/1.4 var(--font-ui);
+  --type-caption: 500 .8125rem/1.45 var(--font-ui);
+  --type-overline: 700 .75rem/1.4 var(--font-ui);
+  --tracking-display: -.045em;
+  --tracking-heading: -.025em;
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --radius-small: .5rem;
+  --radius-control: .75rem;
+  --radius-panel: 1rem;
+  --radius-ticket: 1.5rem;
+  --radius-pill: 999rem;
+  --icon-small: 1rem;
+  --icon-default: 1.25rem;
+  --icon-large: 1.5rem;
+  --target-min: 2.75rem;
+  --control-height: 2.25rem;
+  --content-max: 70rem;
+  --page-inset: var(--space-4);
+  --panel-inset: var(--space-5);
+  --grid-gap: var(--space-4);
+  --badge-gap: .375rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --page-inset: var(--space-6);
+    --panel-inset: var(--space-6);
+    --grid-gap: var(--space-5);
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --page-inset: var(--space-10);
+    --panel-inset: var(--space-8);
+    --grid-gap: var(--space-6);
+  }
+}
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --surface-page: var(--paper);
+  --surface-panel: var(--white);
+  --surface-subtle: var(--paper);
+  --text: var(--ink);
+  --text-muted: var(--slate);
+  --border: var(--fog);
+  --action: var(--cobalt);
+  --on-action: var(--white);
+  --action-hover: var(--indigo);
+  --focus: var(--cobalt);
+  --highlight: var(--lime);
+  --on-highlight: var(--ink);
+  --ticket: var(--cobalt);
+  --on-ticket: var(--white);
+  --ticket-detail: var(--mist);
+  --booked: var(--mist);
+  --on-booked: var(--indigo);
+  --done: var(--mint);
+  --on-done: var(--pine);
+  --cancelled: var(--blush);
+  --on-cancelled: var(--wine);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-page: var(--midnight);
+  --surface-panel: var(--navy);
+  --surface-subtle: var(--midnight);
+  --text: var(--paper);
+  --text-muted: var(--cloud);
+  --border: var(--steel);
+  --action: var(--periwinkle);
+  --on-action: var(--ink);
+  --action-hover: var(--lavender);
+  --focus: var(--lime);
+  --booked: var(--deep-blue);
+  --on-booked: var(--lavender);
+  --done: var(--deep-green);
+  --on-done: var(--seafoam);
+  --cancelled: var(--deep-rose);
+  --on-cancelled: var(--rose);
+}

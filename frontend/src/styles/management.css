@@ -1,0 +1,159 @@
+.ticket-actions {
+  gap: var(--space-2);
+}
+.ticket-actions .track-ticket {
+  border-color: color-mix(in srgb, currentColor 55%, transparent);
+}
+.ticket-actions .track-ticket:hover {
+  color: var(--on-art);
+  background: var(--art);
+}
+.btn.secondary.cancel-action {
+  color: var(--danger);
+}
+.ticket-location {
+  flex-wrap: nowrap;
+}
+.modal:has(.ticket-location) {
+  padding: 0;
+  border-radius: var(--radius-ticket);
+}
+.modal:has(.ticket-location) .modal-body {
+  gap: var(--space-4);
+}
+.ticket-location .org-mark {
+  flex: none;
+}
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.history-toolbar .field {
+  flex: 1 1 22rem;
+}
+.history-toolbar label {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+}
+.history-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.history-filters button {
+  font: var(--label);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.history-filters button:hover {
+  border-color: var(--primary);
+}
+.history-filters button[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: transparent;
+}
+.history-filters span {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  min-width: 1.4rem;
+  line-height: 1.4rem;
+  border-radius: var(--radius-round);
+  font-size: 0.8125rem;
+}
+.queue-display {
+  display: grid;
+  gap: var(--space-4);
+}
+.queue-display h3 {
+  color: var(--strong);
+  font: var(--title);
+  font-size: clamp(1.1rem, 5vw, 1.35rem);
+  margin-top: var(--space-2);
+}
+.queue-display .between strong {
+  display: block;
+  font: var(--heading);
+}
+.queue-display .between div:last-child {
+  text-align: right;
+}
+.queue-display .receipt {
+  min-height: 9rem;
+}
+.queue-progress {
+  display: flex;
+  gap: var(--space-1);
+}
+.queue-progress span {
+  flex: 1;
+  height: 0.5rem;
+  background: var(--line);
+  border-radius: var(--radius-round);
+}
+.queue-progress .passed {
+  background: var(--lavender-500);
+}
+.queue-progress .current {
+  background: var(--primary);
+}
+.modal .past-row .badge {
+  grid-area: 1/2;
+}
+@media (max-width: 75rem) {
+  .customer-shell .ticket-actions .btn {
+    padding-inline: var(--space-3);
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 28rem) {
+  .history-filters {
+    width: 100%;
+    gap: var(--space-1);
+  }
+  .history-filters button {
+    flex: auto;
+    justify-content: center;
+    gap: var(--space-1);
+    padding-inline: var(--space-2);
+    font-size: 0.8125rem;
+  }
+  .queue-display .receipt strong {
+    font-size: 1.8rem;
+  }
+  .queue-display .receipt {
+    min-height: 7.5rem;
+  }
+  .history-toolbar input {
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 24rem) {
+  .past-date small {
+    display: block;
+    margin-left: 0;
+  }
+}
+@media (max-width: 23rem) {
+  .modal:has(.ticket-location) h2 {
+    font-size: 1.05rem;
+  }
+  .customer-shell .ticket-actions .btn {
+    padding-inline: var(--space-2);
+    font-size: 0.8125rem;
+  }
+  .ticket-actions .lucide {
+    display: none;
+  }
+  .history-filters button {
+    padding-inline: var(--space-1);
+  }
+}

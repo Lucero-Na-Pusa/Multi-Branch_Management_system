@@ -53,6 +53,7 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  sessions        Session[]
   memberships     OrganizationMembership[]
   staffAssignments BranchStaffAssignment[]
   bookings        Booking[]    @relation("CustomerBookings")
@@ -231,4 +232,13 @@ model QueueEntry {
   @@unique([branchId, queueNumber])
   @@index([branchId, status])
   @@index([branchId, createdAt])
+}
+
+model Session {
+  digest String @id
+  userId String
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([expiresAt])
+  @@index([userId])
 }

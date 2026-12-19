@@ -1,10 +1,40 @@
 import express from "express";
+import { resolve } from "node:path";
 import prisma from "./config/database.js";
+import { listBranches } from "./directory.js";
+import { isDirectory } from "./directoryContract.js";
+import { live } from "./live.js";
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
+const HOST = process.env.HOST ?? "127.0.0.1";
+const frontend = resolve("../frontend");
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.use("/api/live", live);
+app.get("/app", (_req, res) => res.sendFile(resolve(frontend, "live.html")));
+app.all("/api/directory", (req, res, next) => {
+  if (!["GET", "HEAD"].includes(req.method)) {
+    res
+      .set("Allow", "GET, HEAD")
+      .status(405)
+      .json({ error: "Method not allowed" });
+    return;
+  }
+  if (
+    /\?./.test(req.originalUrl) ||
+    req.headers["transfer-encoding"] ||
+    Number(req.headers["content-length"] ?? 0) !== 0
+  ) {
+    res.status(400).json({ error: "Unexpected parameters or body" });
+    return;
+  }
+  next();
+});
 
 app.get("/", (_req, res) => {
   res.send("Multi-Branch Queue Management API is running!");
@@ -12,13 +42,35 @@ app.get("/", (_req, res) => {
 
 app.get("/health", async (_req, res) => {
   try {
-    await prisma.$connect();
+    await prisma.$queryRaw`SELECT 1`;
     res.json({ status: "OK", database: "Connected" });
   } catch {
     res.status(500).json({ status: "Error", database: "Disconnected" });
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+app.get("/api/directory", async (_req, res) => {
+  try {
+    const branches = await listBranches();
+    if (!isDirectory(branches)) throw new Error("Invalid directory data");
+    res.json({ branches });
+  } catch {
+    res.status(503).json({ error: "Directory unavailable" });
+  }
+});
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found" });
+});
+
+app.get("/directory", (_req, res) => {
+  res.sendFile(resolve(frontend, "directory.html"));
+});
+app.use("/dist", express.static(resolve(frontend, "dist")));
+
+const server = app.listen(PORT, HOST, () => {
+  const address = server.address();
+  if (address && typeof address !== "string") {
+    console.log(`Server running at http://${HOST}:${address.port}`);
+  }
 });

@@ -1,0 +1,293 @@
+import assert from "node:assert/strict";
+export async function verifyLive(browser, origin, db) {
+  const errors = [];
+  const url = origin + "/api/live";
+  const post = (page, path, data) =>
+    page.request.post(url + path, { headers: { "X-Pila": "1" }, data });
+  const button = (page, name) =>
+    page.getByRole("button", { name, exact: true });
+  async function login(role) {
+    const page = await browser.newPage({
+      viewport: { width: role === "customer" ? 390 : 1280, height: 840 },
+    });
+    page.setDefaultTimeout(9000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(origin + "/app");
+    assert.equal((await page.request.get(url + "/bookings")).status(), 401);
+    await page.getByLabel("Email").fill(role + "@pila.example");
+    await page.getByLabel("Password").fill("PilaDemo24");
+    await button(page, "Sign in").click();
+    await button(page, "Appointments").waitFor();
+    return page;
+  }
+  const capture = async (page, name) => {
+    if (process.env.PREVIEW)
+      await page.screenshot({
+        path: process.env.PREVIEW + "/" + name + ".png",
+        fullPage: true,
+      });
+  };
+  const customer = await login("customer");
+
+  async function narrow(page) {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Dashboard overflows at 320px",
+    );
+    await page.setViewportSize(size);
+  }
+  await customer.route("**/api/directory", (route) => route.abort(), {
+    times: 1,
+  });
+  await customer.reload();
+  const retry = button(customer, "Retry directory");
+  await retry.waitFor();
+  await retry.press("Enter");
+  await customer
+    .locator('option[value="east-portrait"]')
+    .waitFor({ state: "attached" });
+  await narrow(customer);
+  const staff = await login("staff");
+  const admin = await login("admin");
+  assert.equal(
+    (await customer.request.get(url + "/admin/studio")).status(),
+    404,
+  );
+  assert.equal((await staff.request.get(url + "/queue/west")).status(), 404);
+  assert.equal((await admin.request.get(url + "/admin/repair")).status(), 404);
+  assert.equal(
+    (
+      await post(admin, "/admin/studio", {
+        kind: "branch",
+        id: "central",
+        name: "Other",
+        address: "Other",
+      })
+    ).status(),
+    404,
+  );
+  assert.equal(
+    (await customer.request.post(url + "/logout", { data: {} })).status(),
+    403,
+  );
+
+  await admin.route(
+    "**/api/live/admin/*",
+    (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }),
+    { times: 1 },
+  );
+  await button(admin, "Administration").click();
+  await button(admin, "Retry organization").click();
+  await admin.locator("dt").getByText("Branches").waitFor();
+  await narrow(admin);
+  const section = admin.locator("section").filter({ hasText: "New branch" });
+  const form = section.locator("form").last();
+  await form.getByLabel("Name").fill("Annex test");
+  await form.getByLabel("Address").fill("Garden Street");
+  await button(form, "Add branch").click();
+  const record = admin.locator("section").filter({ hasText: "Annex test" });
+  await record.waitFor();
+  await admin.reload();
+  await button(admin, "Administration").click();
+  await record.getByLabel("Address").fill("Updated address");
+  await button(record, "Save").first().click();
+  await record.locator('input[value="Updated address"]').waitFor();
+  await capture(admin, "admin");
+  admin.once("dialog", (dialog) => dialog.accept());
+  await button(record, "Remove").first().click();
+  await record.waitFor({ state: "detached" });
+  await admin.getByRole("heading", { name: "East Annex" }).waitFor();
+  assert(
+    !(
+      await (await admin.request.get(url + "/admin/studio")).json()
+    ).branches.some((b) => b.name === "Annex test"),
+  );
+  console.log(
+    "Sign-in, organization boundaries, branch CRUD and persistence passed",
+  );
+  const other = await browser.newPage();
+  const credentials = {
+    email: "new@pila.example",
+    password: "long-password",
+    name: "New customer",
+  };
+  assert.equal(
+    (
+      await post(other, "/register", { ...credentials, role: "ADMIN" })
+    ).status(),
+    400,
+  );
+  assert.equal((await post(other, "/register", credentials)).status(), 200);
+  const manage = (data) => post(admin, "/admin/studio", data);
+  const period = {
+    kind: "hours",
+    branchId: "west",
+    weekday: "MONDAY",
+    opensAt: "09:00",
+    closesAt: "12:00",
+  };
+  assert.equal((await manage(period)).status(), 200);
+  assert.equal((await manage({ ...period, opensAt: "11:00" })).status(), 409);
+  assert.equal(
+    (
+      await manage({
+        kind: "offer",
+        branchId: "west",
+        name: "Headshot",
+        price: 500,
+        durationMinutes: 30,
+      })
+    ).status(),
+    200,
+  );
+  assert.equal(
+    (
+      await manage({
+        kind: "staff",
+        branchId: "west",
+        email: "staff@pila.example",
+      })
+    ).status(),
+    200,
+  );
+  assert.equal((await staff.request.get(url + "/queue/west")).status(), 200);
+  const west = (
+    await (await admin.request.get(url + "/admin/studio")).json()
+  ).branches.find((b) => b.id === "west");
+  assert.equal(
+    (
+      await manage({
+        kind: "remove",
+        target: "staff",
+        branchId: "west",
+        id: west.staffAssignments[0].id,
+      })
+    ).status(),
+    200,
+  );
+  assert.equal((await staff.request.get(url + "/queue/west")).status(), 404);
+  console.log(
+    "Hours overlap, service setup and immediate staff revocation passed",
+  );
+  const monday = new Date(Date.now() + 8 * 3600000);
+  monday.setUTCDate(monday.getUTCDate() + ((8 - monday.getUTCDay()) % 7 || 7));
+  const date = monday.toISOString().slice(0, 10);
+  const path = "/slots?branchServiceId=east-portrait&date=" + date;
+  const slots = async () => (await customer.request.get(url + path)).json();
+  const times = await slots();
+  assert.equal(times.length, 9);
+  const book = { scheduledAt: times[0], branchServiceId: "east-portrait" };
+  const race = await Promise.all(
+    [customer, other].map((p) => post(p, "/bookings", book)),
+  );
+  assert.deepEqual(race.map((r) => r.status()).sort(), [201, 409]);
+  const winner = race[0].status() === 201 ? customer : other;
+  const id = (await race.find((r) => r.status() === 201).json()).id;
+  assert.equal(
+    (
+      await post(
+        winner === customer ? other : customer,
+        "/bookings/" + id + "/cancel",
+        {},
+      )
+    ).status(),
+    404,
+  );
+  assert.equal(
+    (await post(winner, "/bookings/" + id + "/check-in", {})).status(),
+    409,
+  );
+  assert.equal((await slots()).length, 8);
+  const crossBranch = await post(winner, "/bookings", {
+    branchServiceId: west.branchServices[0].id,
+    scheduledAt: times[0],
+  });
+  assert.equal(crossBranch.status(), 409);
+  assert.equal(
+    (await post(winner, "/bookings/" + id + "/cancel", {})).status(),
+    200,
+  );
+  assert.equal((await slots()).length, 9);
+  console.log(
+    "Competing sessions, customer isolation, date guard and cancellation passed",
+  );
+  await customer.locator("select").selectOption("east-portrait");
+  await customer.locator("[type=date]").fill(date);
+  await button(customer, /9:00/i).first().click();
+  await customer.getByText("Confirmed", { exact: true }).waitFor();
+  await customer.reload();
+  await customer.getByText("Confirmed", { exact: true }).waitFor();
+  // Move the fixture to the day of the visit without depending on the test runner's clock.
+  const update = await db.query(
+    `UPDATE "Booking" SET "scheduledAt"=now() AT TIME ZONE 'UTC' WHERE "customerId"='demo-customer' AND status='CONFIRMED'`,
+  );
+  assert.equal(update.rowCount, 1);
+  await button(customer, "Check in").click();
+  await customer.getByText("Ticket #2 · Waiting").waitFor();
+  await customer.getByText("Next in line").waitFor();
+  await capture(customer, "ticket");
+  await button(staff, "Staff queue").click();
+
+  await button(staff, "Serve").waitFor();
+  await narrow(staff);
+  assert.equal(
+    await customer
+      .locator("dt", { hasText: "In queue" })
+      .locator("xpath=following-sibling::dd")
+      .innerText(),
+    "1",
+  );
+  await button(staff, "Serve").click();
+  await customer.getByText("Ticket #2 · Serving").waitFor();
+  await capture(staff, "staff");
+  const completed = customer
+    .locator("dt", { hasText: "Completed" })
+    .locator("xpath=following-sibling::dd");
+  const before = Number(await completed.innerText());
+  await button(staff, "Complete").click();
+  await customer.getByText("Ticket #2 · Completed").waitFor();
+
+  assert.equal(Number(await completed.innerText()), before + 1);
+  // Simulate Page Visibility events in headless Chromium.
+  let reads = 0;
+  customer.on("request", (r) => {
+    if (r.url() === url + "/bookings") reads++;
+  });
+  await customer.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await customer.waitForTimeout(3300);
+  assert.equal(reads, 0);
+  const resumed = customer.waitForResponse(
+    (r) => r.url() === url + "/bookings",
+  );
+  await customer.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await resumed;
+  const entry = (
+    await db.query('SELECT id FROM "QueueEntry" WHERE "queueNumber"=2')
+  ).rows[0];
+  assert.equal(
+    (
+      await post(staff, "/queue/east", { entryId: entry.id, status: "SERVING" })
+    ).status(),
+    409,
+  );
+  await button(customer, "Sign out").click();
+  await button(customer, "Sign in").waitFor();
+  assert.equal((await customer.request.get(url + "/me")).status(), 401);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Browser booking, reload, check-in, live serving, completion, stale action and logout passed",
+  );
+}

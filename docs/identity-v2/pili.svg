@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="hello" viewBox="0 0 640 540">
+  <title>Pili, a running queue ticket waving and carrying a clock</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      #hello:target .wave { transform-origin: 126px 196px; animation: wave 1.25s ease-in-out .35s 2; }
+      #hello:target .blink { transform-origin: 329px 183px; animation: blink 3.4s ease-in-out; }
+    }
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg) }
+      27%, 72% { transform: rotate(9deg) }
+      50% { transform: rotate(-4deg) }
+    }
+    @keyframes blink {
+      0%, 37%, 43%, 89%, 95%, 100% { transform: scaleY(1) }
+      40%, 92% { transform: scaleY(.08) }
+    }
+  </style>
+  <defs>
+    <path id="card" d="M245 77h147q38 0 38 38v160a20 20 0 0 0 0 40v8q0 32-32 32H239q-32 0-32-32v-8a20 20 0 0 0 0-40V115q0-38 38-38Z"/>
+    <clipPath id="cut"><use href="#card"/></clipPath>
+    <path id="spark" d="M0-21C2-5 6-2 19 0 5 2 2 6 0 21-2 6-5 2-19 0-6-2-2-5 0-21Z"/>
+    <path id="shoe" d="M0 0q15 0 20 12l10 17 38 1q27 1 30 31l-3 11H-12q-9-3-7-14l5-45Q-13 0 0 0Z"/>
+  </defs>
+  <ellipse cx="331" cy="496" rx="191" ry="18" fill="#300320"/>
+  <g fill="#e3ff38">
+    <use href="#spark" x="492" y="95"/><use href="#spark" transform="translate(566 385) scale(.55)"/>
+    <use href="#spark" transform="translate(92 318) scale(.65)"/>
+  </g>
+  <g stroke="#a594ff" stroke-width="10" stroke-linecap="round">
+    <path d="m42 78-18-16m45-6-5-28M31 108l-23-2"/>
+    <path d="M161 274h-57m76 22h-26" stroke-width="7"/>
+  </g>
+  <!-- Back leg and lifted sneaker -->
+  <path d="M307 324Q252 454 177 404l-39-28" fill="none" stroke="#a594ff" stroke-width="33" stroke-linecap="round"/>
+  <path d="m288 325 30 16-30 47-35-7Z" fill="#7350b8"/>
+  <g transform="translate(149 383) rotate(112)">
+    <use href="#shoe" fill="#ac9aff"/>
+    <path d="M-18 42 12 16l12 17 44-3q27 1 30 31H-19Z" fill="#8061cb"/>
+    <path d="M-19 58H98v8q0 9-10 9H-11q-8 0-8-9Z" fill="#f4f0ff"/>
+    <path d="m31 29-3 10m17-10-2 10" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <!-- Leading leg and kicked-up sneaker -->
+  <path d="M347 326q57 6 71 63l26 65" fill="none" stroke="#c6bcff" stroke-width="34" stroke-linecap="round"/>
+  <path d="m351 307 35 14 23 25-30 17-39-21Z" fill="#8061cb"/>
+  <g transform="translate(437 437) rotate(-32)">
+    <use href="#shoe" fill="#f4f0ff"/>
+    <path d="M-17 32 16 60h80q-1-20-25-22L46 53 23 24-5 25Z" fill="#ac9aff"/>
+    <path d="M-19 58H98v8q0 9-10 9H-11q-8 0-8-9Z" fill="#8061cb"/>
+    <path d="M31 28v10m13-10v10" fill="none" stroke="#6741a1" stroke-width="6" stroke-linecap="round"/>
+    <path d="m-3 34 7 7 12-13" fill="none" stroke="#530837" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Raised hand -->
+  <path d="M234 215Q134 275 117 200" fill="none" stroke="#b1a0ff" stroke-width="31" stroke-linecap="round"/>
+  <g class="wave"><g transform="translate(107 154) rotate(-22)">
+    <path fill="#fff" d="M-32 24Q-47 7-50-16q-1-15 13-10l7 13-5-45q0-19 15-14 6 2 8 13l5 32 3-54q1-17 17-13 6 2 6 15l-3 54 13-38q7-17 19-8 6 5 1 20l-14 46Q52-22 62-11q6 7-5 19L36 35Q19 55-9 44Z"/>
+    <path d="M35-5Q2-5-3 23l-30-15-15-15q11 44 39 51 32 14 51-17l14-18Q19 27 35-5Z" fill="#c6bcff"/>
+    <path d="M12 13Q11-1 35-5" fill="none" stroke="#8061cb" stroke-width="5" stroke-linecap="round"/>
+    <rect x="-27" y="36" width="59" height="19" rx="9" fill="#fff"/>
+  </g></g>
+  <!-- Ticket body, including a real cut-out in each side -->
+  <g transform="rotate(-13 319 216)">
+    <use href="#card" x="12" y="12" fill="#8271cf"/>
+    <use href="#card" fill="#e3ff38"/>
+    <g clip-path="url(#cut)">
+      <path d="M208 97 398 288l-190 52Z" fill="#f0ff92" opacity=".35"/>
+      <path d="M205 297h225v67H205Z" fill="#c6e522"/>
+      <path d="M388 117 458 187v118l-114-96Z" fill="#c6e522" opacity=".5"/>
+      <path d="M239 295h158" fill="none" stroke="#530837" stroke-width="5" stroke-dasharray="9 11" stroke-linecap="round"/>
+      <path d="M246 316v20m8-20v20m20-20v20m6-20v20m21-20v20m13-20v20m21-20v20m7-20v20m17-20v20m15-20v20m12-20v20" stroke="#530837" stroke-width="3"/>
+      <path d="M264 316v20m26-20v20m35-20v20m25-20v20m17-20v20m27-20v20" stroke="#530837" stroke-width="7"/>
+    </g>
+    <g fill="#530837">
+      <g class="blink">
+        <ellipse cx="295" cy="183" rx="12" ry="23"/>
+        <ellipse cx="362" cy="183" rx="12" ry="23"/>
+      </g>
+      <path d="M303 218q27 8 52-1-8 34-27 34-18 0-25-33"/>
+      <circle cx="246" cy="116" r="21"/>
+    </g>
+    <path d="m237 116 6 6 12-13" fill="none" stroke="#e3ff38" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M315 242q10-14 25 3-14 13-25-3" fill="#ac9aff"/>
+    <path d="M274 214h10m88 0h10" stroke="#9d79ef" stroke-width="9" stroke-linecap="round"/>
+  </g>
+  <!-- Clock held at the far side of the ticket -->
+  <path d="M432 311q108 54 106-28" fill="none" stroke="#967ce9" stroke-width="30"/>
+  <g transform="translate(501 239) rotate(14)">
+    <ellipse rx="80" ry="87" cx="14" cy="4" fill="#7650b9"/>
+    <ellipse rx="80" ry="87" fill="#b8aaff"/>
+    <ellipse rx="68" ry="74" fill="white"/>
+    <path d="M0 0 28-26 63 9Q57 54 21 69L-23 27Z" fill="#eeeaff"/>
+    <path d="M0-65v8M0 65v-8M-58 0h8m108 0h-8" stroke="#967ce9" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-26-18 0 0l23-35" fill="none" stroke="#530837" stroke-width="9" stroke-linecap="round"/>
+    <circle r="8" fill="#530837"/>
+  </g>
+  <path d="M478 322q-8-9-1-16 5-6 16-1 0-16 17-11 1-14 16-10 7-11 18-7 23 9 12 33-11 29-49 26-19-2-29-14Z" fill="#eeeaff"/>
+  <path d="M478 322q22 9 47-4 24-12 31-30 13 33-22 46-34 12-56-12Z" fill="#c6bcff"/>
+</svg>
