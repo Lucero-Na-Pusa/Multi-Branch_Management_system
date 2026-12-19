@@ -1,0 +1,46 @@
+# Pila live application · local review for Lucero
+
+The branch `codex/live-booking` extends `codex/directory-delivery` at `3c00073`. No shared migration or publication is required for review.
+
+## Try the live workflow
+
+Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply both migrations. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
+
+1. Sign in as the demo administrator. Under Administration add a branch, service and opening period later today. Assign the demo staff account. Reload to verify persistence.
+2. Sign in as the demo customer or register. Choose the service and date. Selecting a time immediately confirms the reservation. Check in on the appointment date.
+3. Sign in as the staff member. Open Staff queue, serve the ticket and complete it. Watch the customer's ticket update. Sign in again after assignment changes to refresh navigation.
+
+## Decisions for Lucero
+
+| Area | Proposed behavior | Confirm before integration |
+| --- | --- | --- |
+| Identity | Registration creates customers. Salted scrypt credentials and eight-hour sessions with token digests in PostgreSQL and HttpOnly, SameSite Strict cookies. | Backend ownership, email verification, recovery and first administrator provisioning. |
+| Roles | Organization administrators manage existing organizations. Staff need membership and a branch assignment. Unassignment revokes branch access immediately. | Staff identity checks before assignment and organization lifecycle permissions. |
+| Capacity | Manila time, today through 90 days ahead. One simultaneous reservation per branch and customer. Slots follow service duration within each opening period. | Parallel capacity, time zones, holidays, lead times and cancellation cutoff. |
+| Queue | Same-day check-in allocates a permanent branch number. Staff select any waiting ticket, one serving at a time. Skipping or cancelling cancels the booking. | Arrival windows, walk-ins, FIFO, missed visits and recall. |
+| Admin | Rename the organization. Create, edit and remove branches, service offerings and hours. Assign existing accounts by email. Service names stay fixed after creation. | Archival, service lifecycle and whether changing hours should affect existing reservations. |
+
+## API summary
+
+Routes use the prefix `/api/live`. Send JSON and `X-Pila: 1` on POST. The session identifies the user. Responses include 400 for invalid fields, 401 for missing sessions, 403 for invalid request headers, 404 for unavailable records, 409 for conflicts and 429 for login throttling.
+
+| Method and path | Input or result |
+| --- | --- |
+| POST /register, /login | Email and password plus name for registration. Sets a session cookie. |
+| GET /me, POST /logout | Current identity, memberships and assignments. Logout revokes the session. |
+| GET /slots | Query by branchServiceId and date (YYYY-MM-DD). Returns UTC instants. |
+| GET /bookings | Own visits, ticket status and count ahead when waiting. |
+| POST /bookings | branchServiceId and scheduledAt from slots. Returns 201 or a conflict if taken. |
+| POST /bookings/:id/check-in, /bookings/:id/cancel | Send an empty JSON object. Only the owner can change an eligible visit. |
+| GET /queue/:branchId, POST /queue/:branchId | Waiting and serving tickets. Write entryId and status (SERVING, COMPLETED, SKIPPED or CANCELLED). |
+| GET /admin/:org, POST /admin/:org | Organization records and changes. See [input schemas](../backend/src/management.ts) for each operation. |
+
+The application polls bookings, slots and queues every three seconds. Reservations lock the customer then the branch and recheck availability in one transaction. Check-in, cancellation and staff actions lock the branch and update linked records atomically. Other writers must follow the same locking convention to preserve capacity.
+
+## Verification and rollback
+
+Run [the test commands](../frontend/docs/Integration.md#repeat-the-checks). The [live tests](../frontend/tests/live.mjs) use independent browser sessions and a disposable database. They move one test booking to today for deterministic check-in. Set PREVIEW to a folder to capture screenshots.
+
+The [migration](../backend/prisma/migrations/20261219210000_sessions/migration.sql) adds a session table and indexes. The previous build can run with the extra table present. Rolling back the application does not undo administrative changes or bookings.
+
+Keep review data local. Before release, agree on the rules above, review authentication and retention, provision an unseeded database and HTTPS origin, validate proxy and rate limiting settings, and run hosted CI and a staging migration rehearsal.

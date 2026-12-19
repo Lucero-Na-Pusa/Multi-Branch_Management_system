@@ -2,6 +2,10 @@
 
 Open [index.html](index.html) after building. The preview runs from disk and loads its fonts locally. Keep the adjacent `docs/identity` and `docs/identity-v2` folders in place for source assets and the brand guide.
 
+## Database-backed application
+
+See [setup and demo accounts](docs/Integration.md) for the public directory and [the live review guide](../docs/live-review.md) for authenticated appointments, staff queues and administration. The file previews below use independent sample data.
+
 ## Login and registration preview
 
 Open [Log in](auth.html) or select **Log in** from the dashboard preview. Choose **Customer**, **Staff** or **Admin** to fill in a sample account, then select **Log in**. Customer opens [customer.html](customer.html), Staff opens [Today’s queue](customer.html#staff), and Admin opens [admin.html](admin.html).

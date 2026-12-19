@@ -15,6 +15,7 @@ import { Dashboard } from "./demo/Dashboard";
 import { CustomerApp, customerPage } from "./customer/CustomerApp";
 import { AuthPreview } from "./auth/AuthPreview";
 import { AdminApp, adminPage } from "./admin/AdminApp";
+import { LiveDirectory } from "./customer/LiveDirectory";
 import mark from "../../docs/identity-v2/pila.svg";
 import "./styles/demo.css";
 import "./styles/customer.css";
@@ -24,6 +25,7 @@ import "./styles/motion.css";
 const customer = document.body.dataset.app === "customer";
 const auth = document.body.dataset.app === "auth";
 const admin = document.body.dataset.app === "admin";
+const directory = document.body.dataset.app === "directory";
 const pages = [
   { label: "Foundations", href: "#foundations", icon: <Palette /> },
   { label: "Components", href: "#components", icon: <Boxes /> },
@@ -79,7 +81,7 @@ function App() {
     return () => window.removeEventListener("hashchange", navigate);
   }, []);
   useEffect(() => {
-    if (auth) return;
+    if (auth || directory) return;
     document.title = admin
       ? adminCurrent.label + " · Pila Admin"
       : customer
@@ -99,6 +101,7 @@ function App() {
         register={route === "#register"}
       />
     );
+  if (directory) return <LiveDirectory dark={dark} toggleTheme={toggleTheme} />;
   const header = (
     <Navbar
       label="Design system"
