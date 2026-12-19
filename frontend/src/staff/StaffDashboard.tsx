@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronRight,
   Clock3,
+  LogOut,
   Moon,
   Radio,
   RotateCcw,
@@ -28,6 +29,9 @@ import { exampleBooking, organizations, type Visit } from "../demo/fixtures";
 import { firstDay } from "../demo/directory";
 import { queueFor, queueKey } from "../demo/queue";
 import { PiliPose } from "../demo/PiliPose";
+import { ProfileSettings } from "../shared/ProfileSettings";
+import { useProfile } from "../shared/useProfile";
+import { useAdminStore } from "../admin/useAdminStore";
 import "../styles/staff.css";
 
 const locations = organizations.flatMap((org) =>
@@ -233,19 +237,35 @@ function AppointmentList({
 }
 
 export function StaffDashboard({
+  view = "queue",
   appointments,
   dark,
   toggleTheme,
   notify,
 }: {
+  view?: "queue" | "profile";
   appointments: Appointments;
   dark: boolean;
   toggleTheme: () => void;
-  notify: (message: string) => void;
+  notify: (message: string, tone?: "success" | "error") => void;
 }) {
   const [location, setLocation] = useState(locations[0]);
   const [selection, setSelection] = useState<{ ticket: Visit; panel: Panel }>();
   const [resetOpen, setResetOpen] = useState(false);
+  const staffProfile = useProfile("staff");
+  const adminStore = useAdminStore();
+  const assignedBranches = adminStore.data.staffAssignments
+    .filter((sa) => sa.userId === "user-staff-1")
+    .map((sa) => {
+      const branch = adminStore.data.branches.find((b) => b.id === sa.branchId);
+      const org = branch
+        ? adminStore.data.organizations.find(
+            (o) => o.id === branch.organizationId,
+          )
+        : undefined;
+      return branch ? `${org ? org.name + " · " : ""}${branch.name}` : "";
+    })
+    .filter(Boolean);
   const visits = queueFor(location.key, appointments.bookings);
   const active = visits.filter((item) => item.status === "Booked");
   const current = active[0];
@@ -281,6 +301,25 @@ export function StaffDashboard({
             </a>
             <span className="staff-title">Staff dashboard</span>
           </div>
+          <nav className="staff-nav" aria-label="Staff navigation">
+            <a
+              href="#staff"
+              aria-current={view === "queue" ? "page" : undefined}
+            >
+              Today’s queue
+            </a>
+            <a
+              href="#staff-profile"
+              aria-current={view === "profile" ? "page" : undefined}
+            >
+              Account
+            </a>
+            <a href="admin.html">Admin</a>
+            <a href="auth.html" className="staff-signout">
+              <LogOut aria-hidden />
+              <span>Sign out</span>
+            </a>
+          </nav>
           <div className="row staff-tools">
             <a
               className="row open-app"
@@ -301,75 +340,105 @@ export function StaffDashboard({
         </div>
       </header>
       <main className="wrap stack">
-        <div className="between staff-heading">
-          <div>
-            <h1>Today’s queue</h1>
-            <p className="row">
-              <CalendarDays aria-hidden />
-              {exampleBooking.date}
-            </p>
-          </div>
-          <label className="branch-switch">
-            <OrganizationMark id={location.org.id} />
-            <span>
-              <strong>{location.org.name}</strong>
-              <small>{location.branch.name}</small>
-            </span>
-            <ChevronDown aria-hidden />
-            <select
-              aria-label="Branch"
-              value={location.key}
-              onChange={(e) =>
-                setLocation(
-                  locations.find((item) => item.key === e.target.value)!,
-                )
-              }
-            >
-              {locations.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.org.name} · {item.branch.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {current ? (
-          <ServingTicket
-            current={current}
-            onOpen={(panel) => setSelection({ ticket: current, panel })}
-          />
-        ) : (
-          <div className="staff-empty">
-            <PiliPose pose={visits.length ? "done" : "waiting"} />
-            <div>
-              <h2>{visits.length ? "Queue complete" : "Branch closed"}</h2>
-              <p>
-                {visits.length
-                  ? "No one else is waiting today."
-                  : "There are no appointments at this branch today."}
-              </p>
+        {view === "profile" ? (
+          <>
+            <div className="staff-heading">
+              <h1>Account settings</h1>
+              <p>Signed in as {staffProfile.profile.name} · Staff workspace</p>
             </div>
-          </div>
+            <ProfileSettings
+              role="staff"
+              profileState={staffProfile}
+              dark={dark}
+              toggleTheme={toggleTheme}
+              notify={notify}
+              contextItems={[
+                {
+                  label: "Assigned branches",
+                  value: assignedBranches.length
+                    ? assignedBranches.join(", ")
+                    : "None assigned",
+                },
+                {
+                  label: "Active today",
+                  value: String(active.length),
+                },
+              ]}
+            />
+          </>
+        ) : (
+          <>
+            <div className="between staff-heading">
+              <div>
+                <h1>Today’s queue</h1>
+                <p className="row">
+                  <CalendarDays aria-hidden />
+                  {exampleBooking.date}
+                </p>
+              </div>
+              <label className="branch-switch">
+                <OrganizationMark id={location.org.id} />
+                <span>
+                  <strong>{location.org.name}</strong>
+                  <small>{location.branch.name}</small>
+                </span>
+                <ChevronDown aria-hidden />
+                <select
+                  aria-label="Branch"
+                  value={location.key}
+                  onChange={(e) =>
+                    setLocation(
+                      locations.find((item) => item.key === e.target.value)!,
+                    )
+                  }
+                >
+                  {locations.map((item) => (
+                    <option key={item.key} value={item.key}>
+                      {item.org.name} · {item.branch.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {current ? (
+              <ServingTicket
+                current={current}
+                onOpen={(panel) => setSelection({ ticket: current, panel })}
+              />
+            ) : (
+              <div className="staff-empty">
+                <PiliPose pose={visits.length ? "done" : "waiting"} />
+                <div>
+                  <h2>{visits.length ? "Queue complete" : "Branch closed"}</h2>
+                  <p>
+                    {visits.length
+                      ? "No one else is waiting today."
+                      : "There are no appointments at this branch today."}
+                  </p>
+                </div>
+              </div>
+            )}
+            {visits.length > 0 && (
+              <AppointmentList
+                key={location.key}
+                visits={visits}
+                active={active}
+                onView={(ticket) => setSelection({ ticket, panel: "details" })}
+              />
+            )}
+            <footer className="between">
+              <small>
+                Demo data · Changes are shared with the customer preview.
+              </small>
+              {appointments.hasAdded && (
+                <Button variant="ghost" onClick={() => setResetOpen(true)}>
+                  <RotateCcw />
+                  Reset demo
+                </Button>
+              )}
+            </footer>
+          </>
         )}
-        {visits.length > 0 && (
-          <AppointmentList
-            key={location.key}
-            visits={visits}
-            active={active}
-            onView={(ticket) => setSelection({ ticket, panel: "details" })}
-          />
-        )}
-        <footer className="between">
-          <small>
-            Demo data · Changes are shared with the customer preview.
-          </small>
-          {appointments.hasAdded && (
-            <Button variant="ghost" onClick={() => setResetOpen(true)}>
-              <RotateCcw />
-              Reset demo
-            </Button>
-          )}
-        </footer>
       </main>
       <Modal
         open={!!selection || resetOpen}

@@ -6,6 +6,7 @@ const browser = await chromium.launch({
 });
 const app = new URL("../auth.html", import.meta.url).href;
 const customer = new URL("../customer.html", import.meta.url).href;
+const admin = new URL("../admin.html", import.meta.url).href;
 try {
   for (const [width, colorScheme] of [
     [1280, "light"],
@@ -104,6 +105,10 @@ try {
     await field("confirmation").fill("Mismatch");
     await click("Create account");
     await invalid("confirmation");
+    await click("Show confirm password");
+    assert.equal(await field("confirmation").getAttribute("type"), "text");
+    await click("Hide confirm password");
+    assert.equal(await field("confirmation").getAttribute("type"), "password");
     await field("confirmation").fill("Sample-Only");
     await field("confirmation").press("Enter");
     await page.getByRole("heading", { name: "Registration preview" }).waitFor();
@@ -115,9 +120,11 @@ try {
     await click("Back to login");
     await click("Admin");
     await click("Log in");
-    await page.getByRole("heading", { name: "Admin preview" }).waitFor();
-    assert.equal(await page.getByRole("listitem").count(), 6);
-    await click("Back to login");
+    await page.waitForURL(admin);
+    await page.locator(".admin-rail").waitFor();
+    await page.getByRole("heading", { name: "Overview" }).waitFor();
+    assert.equal(await page.locator(".bar-row").count(), 6);
+    await page.goto(app);
     await click(
       "Switch to " + (colorScheme === "light" ? "dark" : "light") + " mode",
     );

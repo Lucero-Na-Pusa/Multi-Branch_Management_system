@@ -4,9 +4,29 @@ Open [index.html](index.html) after building. The preview runs from disk and loa
 
 ## Login and registration preview
 
-Open [Log in](auth.html) or select **Log in** from the dashboard preview. Choose **Customer**, **Staff** or **Admin** to fill in a sample account, then select **Log in**. Customer and staff open the existing demo screens. Admin opens a read-only list of sample organizations.
+Open [Log in](auth.html) or select **Log in** from the dashboard preview. Choose **Customer**, **Staff** or **Admin** to fill in a sample account, then select **Log in**. Customer opens [customer.html](customer.html), Staff opens [Today’s queue](customer.html#staff), and Admin opens [admin.html](admin.html).
 
 [Create an account](auth.html#register) checks the name, email, password length and confirmation. Use made-up details. This preview does not create accounts, save credentials, send login requests or restrict access to the demo pages. Real authentication and permissions require the backend.
+
+## Admin dashboard and management
+
+Open [admin.html](admin.html) or sign in with the **Admin** demo account.
+
+- [Overview](admin.html#overview) shows branch readiness, activity and queue totals for December 21, 2026. Select an organization to narrow the summary. The weekly chart uses illustrative data scaled by branch count.
+- [Organizations](admin.html#organizations) lets you search, filter, add, edit and delete organizations. Check the branch, service and membership counts before confirming a deletion.
+- [Branches](admin.html#branches) lets you filter by organization or city and manage locations and queue counters. Choose **Setup** to configure a branch. Moving it to another organization clears its staff assignments and service settings.
+- [Services & hours](admin.html#services) manages the organization catalog, branch pricing, duration and availability. **Operating hours** supports split shifts. The weekday preset replaces Monday through Friday and keeps weekend hours.
+- [Users & staff](admin.html#users) manages roles and branch assignments. Changing the primary organization keeps other memberships. Changing a user to Customer clears their memberships and assignments. The staff profile shows the sample staff member’s assigned branches.
+
+To check updates, open [Today’s queue](customer.html#staff) in another tab of the same browser. Complete a visit at Smile Studio in Makati. On Overview the booked count should drop by one and the done count should rise by one. Future bookings and removed branches stay out of the sample day’s totals. Cross-tab updates require shared browser storage.
+
+Use **Preview state** to inspect loading and error screens. **Try again** returns to the demo. **Reset demo** in Admin restores the sample admin data by clearing `pila-demo-admin-v1`. Bookings and profiles have their own resets. Admin edits do not rewrite the customer directory, available slots, ticket numbering or demo login credentials.
+
+## Profile and account settings
+
+Select the account initials in [Customer](customer.html#profile) or [Admin](admin.html#profile), or choose **Account** in [Staff](customer.html#staff-profile). Use fictional details. The preview saves name, email, phone and notification preferences separately for each role under `pila-demo-profile-v1`. **Reset profile defaults** affects only the current role. The theme is shared across roles. With browser storage blocked, profile and admin edits last only until the page reloads.
+
+Password fields check the sample input locally and clear after successful validation. The preview never stores passwords, changes login credentials or sends notifications. **Sign out** returns to the login preview.
 
 ## Customer navigation
 
@@ -70,6 +90,15 @@ npm test
 
 The generated files in `dist` stay local. The test command type-checks, builds and exercises the preview in Chromium. If Chromium is already installed, set `CHROME_PATH` to its executable and skip the browser installation. The optional `PREVIEW` environment variable names a screenshot output directory. The tests simulate clipboard writes.
 
+On Windows with Chrome installed in its default system location, you can run the suite from PowerShell.
+
+```powershell
+$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+npm.cmd test
+```
+
+After building, run `node tests/admin.mjs` and `node tests/profile.mjs` for focused checks of the management screens, queue totals, profile validation, saved preferences, compact layouts and blocked storage.
+
 ## Reuse
 
 Import components from [src/components/index.ts](src/components/index.ts) to load the foundation, control and booking styles together. For example, from a file in `src`:
@@ -96,8 +125,8 @@ These client components expect React, React DOM and Lucide React. The entry impo
 
 | Source | Exports | Behavior |
 | --- | --- | --- |
-| [Controls](src/components/ui/controls.tsx) | [Button](docs/Button.md), Input, Select, DatePicker, SearchBar | Native controls with labels, optional hints and errors. DatePicker uses the browser's date UI. SearchBar sends the next query string. |
-| [Feedback](src/components/ui/feedback.tsx) | Modal, StatusBadge, Toast, EmptyState, Skeleton | The parent owns visibility, dismissal and timing. Modal uses a native dialog. StatusBadge accepts Booked, Done or Cancelled. |
+| [Controls](src/components/ui/controls.tsx) | [Button](docs/Button.md), Input, Select, Textarea, Switch, DatePicker, SearchBar | Native controls with labels, optional hints and errors. Switch sends a boolean. SearchBar sends the next query string. |
+| [Feedback](src/components/ui/feedback.tsx) | Modal, ConfirmDialog, StatusBadge, RoleBadge, ActiveBadge, Toast, EmptyState, Skeleton, LoadingState, ErrorState | Modal and ConfirmDialog use native dialogs. The parent controls dismissal, retry and timing. StatusBadge accepts Booked, Done or Cancelled. |
 | [Data](src/components/ui/data.tsx) | DataTable, Pagination | Pass typed rows, a key function and column renderers. Page numbers start at 1. The parent filters and slices the data. |
 | [Layout](src/components/layout/index.tsx) | Navbar, Sidebar, DashboardLayout | Supply links and an active URL. Pass optional header and sidebar content to the layout. |
 | [Booking](src/components/booking/index.tsx) | OrganizationMark, OrganizationCard, BranchCard, BookingCard, TimeSlotPicker, QueueTable | The parent supplies data and handles selections. Slots are controlled radio inputs. Use unique times, unique ticket IDs and unavailable flags from the data source. |

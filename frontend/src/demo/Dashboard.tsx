@@ -133,6 +133,11 @@ export function CustomerDashboard({
                 </a>
               )}
               {preview && (
+                <a className="row open-app" href="admin.html">
+                  Admin dashboard <ArrowUpRight />
+                </a>
+              )}
+              {preview && (
                 <a className="row open-app" href="customer.html#staff">
                   Staff dashboard <ArrowUpRight />
                 </a>

@@ -14,6 +14,7 @@ import { Components, groups } from "./demo/Components";
 import { Dashboard } from "./demo/Dashboard";
 import { CustomerApp, customerPage } from "./customer/CustomerApp";
 import { AuthPreview } from "./auth/AuthPreview";
+import { AdminApp, adminPage } from "./admin/AdminApp";
 import mark from "../../docs/identity-v2/pila.svg";
 import "./styles/demo.css";
 import "./styles/customer.css";
@@ -22,6 +23,7 @@ import "./styles/motion.css";
 
 const customer = document.body.dataset.app === "customer";
 const auth = document.body.dataset.app === "auth";
+const admin = document.body.dataset.app === "admin";
 const pages = [
   { label: "Foundations", href: "#foundations", icon: <Palette /> },
   { label: "Components", href: "#components", icon: <Boxes /> },
@@ -39,7 +41,10 @@ function readTheme() {
 function App() {
   const [theme, setTheme] = useState(readTheme);
   const [route, setRoute] = useState(location.hash);
-  const [toast, setToast] = useState<{ message: string } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    tone?: "success" | "error";
+  } | null>(null);
   const group = groups.find((item) => item.href === route) ?? groups[0];
   const page =
     route === "#dashboard"
@@ -49,11 +54,12 @@ function App() {
         : pages[0];
   const dark = theme === "dark";
   const current = customerPage(route);
+  const adminCurrent = adminPage(route);
   function toggleTheme() {
     setTheme(dark ? "light" : "dark");
   }
-  function notify(message: string) {
-    setToast({ message });
+  function notify(message: string, tone: "success" | "error" = "success") {
+    setToast({ message, tone });
   }
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -74,10 +80,12 @@ function App() {
   }, []);
   useEffect(() => {
     if (auth) return;
-    document.title = customer
-      ? current.label + " · Pila"
-      : page.label + " · Pila Design System";
-  }, [page, current]);
+    document.title = admin
+      ? adminCurrent.label + " · Pila Admin"
+      : customer
+        ? current.label + " · Pila"
+        : page.label + " · Pila Design System";
+  }, [page, current, adminCurrent]);
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(null), 3600);
@@ -120,7 +128,14 @@ function App() {
   );
   return (
     <>
-      {customer ? (
+      {admin ? (
+        <AdminApp
+          page={adminCurrent}
+          dark={dark}
+          toggleTheme={toggleTheme}
+          notify={notify}
+        />
+      ) : customer ? (
         <CustomerApp
           page={current}
           dark={dark}
@@ -150,7 +165,11 @@ function App() {
         </DashboardLayout>
       )}
       {toast && (
-        <Toast message={toast.message} onDismiss={() => setToast(null)} />
+        <Toast
+          message={toast.message}
+          tone={toast.tone}
+          onDismiss={() => setToast(null)}
+        />
       )}
     </>
   );

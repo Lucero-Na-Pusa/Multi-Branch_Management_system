@@ -6,6 +6,7 @@ import {
   History,
   House,
   LifeBuoy,
+  LogOut,
   Moon,
   Plus,
   Sun,
@@ -13,6 +14,8 @@ import {
 import mark from "../../../docs/identity-v2/pila.svg";
 import { Modal, NavigationLinks } from "../components";
 import { CustomerDashboard } from "../demo/Dashboard";
+import { ProfileSettings } from "../shared/ProfileSettings";
+import { firstNameOf, initialsOf, useProfile } from "../shared/useProfile";
 import { useAppointments } from "./useAppointments";
 import { StaffDashboard } from "../staff/StaffDashboard";
 
@@ -33,9 +36,26 @@ const pages = [
   },
 ] as const;
 const items = pages.map((page) => ({ ...page, href: "#" + page.id }));
-const staff = { id: "staff", label: "Staff dashboard" } as const;
+const staff = {
+  id: "staff",
+  label: "Staff dashboard",
+  href: "#staff",
+} as const;
+const staffProfile = {
+  id: "staff-profile",
+  label: "Account settings",
+  href: "#staff-profile",
+} as const;
+const profilePage = {
+  id: "profile",
+  label: "Account settings",
+  title: "Account settings",
+  href: "#profile",
+} as const;
 export function customerPage(hash: string) {
   if (hash === "#staff") return staff;
+  if (hash === "#staff-profile") return staffProfile;
+  if (hash === "#profile") return profilePage;
   return items.find((item) => item.href === hash) ?? items[0];
 }
 
@@ -43,7 +63,7 @@ type CustomerProps = {
   page: ReturnType<typeof customerPage>;
   dark: boolean;
   toggleTheme: () => void;
-  notify: (message: string) => void;
+  notify: (message: string, tone?: "success" | "error") => void;
 };
 
 export function CustomerApp({
@@ -54,6 +74,8 @@ export function CustomerApp({
 }: CustomerProps) {
   const [help, setHelp] = useState(false);
   const appointments = useAppointments(false);
+  const profileState = useProfile("customer");
+  const { profile } = profileState;
   const content = useRef<HTMLElement>(null);
   const previous = useRef(page.id);
   useEffect(() => {
@@ -62,15 +84,18 @@ export function CustomerApp({
     setHelp(false);
     content.current?.focus({ preventScroll: true });
   }, [page.id]);
-  if (page.id === "staff")
+  if (page.id === "staff" || page.id === "staff-profile")
     return (
       <StaffDashboard
+        view={page.id === "staff-profile" ? "profile" : "queue"}
         appointments={appointments}
         dark={dark}
         toggleTheme={toggleTheme}
         notify={notify}
       />
     );
+  const headingTitle =
+    page.id === "home" ? `Hi, ${firstNameOf(profile.name)}!` : page.title;
   return (
     <div className="customer-shell">
       <a
@@ -106,32 +131,63 @@ export function CustomerApp({
             {dark ? <Sun /> : <Moon />}
             <span>{dark ? "Light mode" : "Dark mode"}</span>
           </button>
+          <a className="rail-signout" href="auth.html" aria-label="Sign out">
+            <LogOut />
+            <span>Sign out</span>
+          </a>
         </div>
-        <div className="customer-account">
+        <a
+          className="customer-account"
+          href="#profile"
+          aria-current={page.id === "profile" ? "page" : undefined}
+          aria-label="Profile and settings"
+        >
           <span className="initials" aria-hidden>
-            AT
+            {initialsOf(profile.name)}
           </span>
           <div>
-            <strong>Ali Torres</strong>
-            <small>Customer preview</small>
+            <strong>{profile.name}</strong>
+            <small>Account settings</small>
           </div>
-        </div>
+        </a>
       </header>
       <main id="customer-content" ref={content} tabIndex={-1}>
         {page.id !== "explore" && (
           <div className="between customer-heading">
-            <h1 tabIndex={-1}>{page.title}</h1>
-            <a className="btn primary" href="#explore">
-              <Plus />
-              New booking
-            </a>
+            <h1 tabIndex={-1}>{headingTitle}</h1>
+            {page.id !== "profile" && (
+              <a className="btn primary" href="#explore">
+                <Plus />
+                New booking
+              </a>
+            )}
           </div>
         )}
-        <CustomerDashboard
-          appointments={appointments}
-          view={page.id}
-          notify={notify}
-        />
+        {page.id === "profile" ? (
+          <ProfileSettings
+            role="customer"
+            profileState={profileState}
+            dark={dark}
+            toggleTheme={toggleTheme}
+            notify={notify}
+            contextItems={[
+              {
+                label: "Upcoming",
+                value: String(appointments.upcoming.length),
+              },
+              {
+                label: "History",
+                value: String(appointments.history.length),
+              },
+            ]}
+          />
+        ) : (
+          <CustomerDashboard
+            appointments={appointments}
+            view={page.id}
+            notify={notify}
+          />
+        )}
       </main>
       <Modal
         title="Using the preview"
@@ -165,6 +221,12 @@ export function CustomerApp({
         </a>
         <a className="btn secondary" href="#staff">
           Staff dashboard <ArrowUpRight />
+        </a>
+        <a className="btn secondary" href="admin.html">
+          Admin dashboard <ArrowUpRight />
+        </a>
+        <a className="btn secondary" href="auth.html">
+          Sign out <ArrowUpRight />
         </a>
       </Modal>
     </div>

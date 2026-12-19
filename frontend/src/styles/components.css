@@ -39,7 +39,8 @@ a {
 }
 input,
 button,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
   min-width: 0;
@@ -54,7 +55,8 @@ button {
 }
 button:disabled,
 select:disabled,
-input:disabled {
+input:disabled,
+textarea:disabled {
   cursor: not-allowed;
 }
 :focus-visible,
@@ -291,7 +293,7 @@ legend {
   position: relative;
   min-width: 0;
 }
-.control :is(input, select) {
+.control :is(input, select, textarea) {
   background: var(--surface);
   border: 1px solid var(--control-border);
   border-radius: var(--radius-control);
@@ -299,6 +301,11 @@ legend {
   min-height: 3rem;
   padding: 0.625rem 0.875rem;
   max-width: 100%;
+}
+.control textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+  line-height: 1.45;
 }
 .control select {
   appearance: none;
@@ -329,7 +336,7 @@ legend {
 .control input::placeholder {
   color: var(--muted);
 }
-.control :is(input, select):disabled {
+.control :is(input, select, textarea):disabled {
   background: var(--muted-surface);
   border-color: var(--border);
 }
@@ -410,6 +417,154 @@ legend {
   background: var(--cancelled);
   color: var(--on-cancelled);
 }
+.role-badge[data-role="ADMIN"] {
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.role-badge[data-role="STAFF"] {
+  background: var(--booked);
+  color: var(--on-booked);
+}
+.role-badge[data-role="CUSTOMER"] {
+  background: var(--muted-surface);
+  color: var(--strong);
+  border: 1px solid var(--border);
+}
+.active-badge[data-active="true"] {
+  background: var(--done);
+  color: var(--on-done);
+}
+.active-badge[data-active="false"] {
+  background: var(--muted-surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--target);
+  padding: var(--space-3) 0;
+  cursor: pointer;
+}
+.switch-row + .switch-row {
+  border-top: 1px solid var(--border);
+}
+.switch-copy {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.switch-copy strong {
+  font: var(--label);
+  color: var(--strong);
+}
+.switch-control {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--target);
+  min-height: var(--target);
+  flex: none;
+}
+.switch-control input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.switch-control span {
+  width: 2.75rem;
+  height: 1.625rem;
+  padding: 3px;
+  border-radius: var(--radius-round);
+  background: var(--control-border);
+  display: flex;
+  align-items: center;
+  transition: background-color 0.15s ease;
+}
+.switch-control span::before {
+  content: "";
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--surface);
+}
+.switch-control input:checked + span {
+  background: var(--primary);
+  justify-content: flex-end;
+}
+.switch-control input:disabled + span {
+  opacity: 0.5;
+}
+.switch-control input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.confirm-detail {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--muted-surface);
+  border: 1px solid var(--border);
+  font: var(--caption);
+  color: var(--strong);
+}
+.error-state {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--danger);
+  background: var(--surface);
+}
+.error-state.compact {
+  padding: var(--space-5);
+  gap: var(--space-3);
+}
+.error-state > .lucide {
+  --icon: 2.25rem;
+  color: var(--danger);
+}
+.error-state .stack {
+  gap: var(--space-1);
+}
+.error-state p {
+  color: var(--muted);
+  max-width: 34rem;
+}
+.loading-state {
+  display: grid;
+  gap: var(--gap);
+}
+.loading-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.loading-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.loading-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  padding: var(--space-5);
+}
+.table-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
 .modal {
   margin: auto;
   color: var(--text);
@@ -449,6 +604,10 @@ legend {
   font: var(--label);
   box-shadow: 0 6px 24px var(--backdrop);
   z-index: 5;
+}
+.toast[data-tone="error"] {
+  background: var(--danger);
+  color: var(--on-danger);
 }
 .toast .btn.ghost {
   color: inherit;
@@ -524,6 +683,14 @@ legend {
 .cell-label {
   display: none;
 }
+@media (max-width: 64rem) {
+  .loading-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .loading-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 58rem) {
   .navbar .wrap {
     flex-wrap: wrap;
@@ -550,6 +717,10 @@ legend {
   }
 }
 @media (max-width: 48rem) {
+  .loading-kpi-grid,
+  .loading-card-grid {
+    grid-template-columns: 1fr;
+  }
   .two-col {
     grid-template-columns: minmax(0, 1fr);
   }

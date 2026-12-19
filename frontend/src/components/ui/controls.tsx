@@ -132,6 +132,58 @@ export function Select({
 export function DatePicker(props: Omit<InputProps, "type">) {
   return <Input {...props} type="date" />;
 }
+type TextareaProps = Field & ComponentProps<"textarea">;
+export function Textarea({ label, hint, error, ...props }: TextareaProps) {
+  const field = useField({ label, hint, error, ...props });
+  return (
+    <div className="field">
+      {field.label}
+      <div className="control">
+        <textarea {...props} {...field.attrs} />
+      </div>
+      {field.message}
+    </div>
+  );
+}
+export function Switch({
+  label,
+  description,
+  checked,
+  onChange,
+  disabled,
+  id,
+}: {
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  id?: string;
+}) {
+  const fallbackId = useId();
+  const switchId = id || fallbackId;
+  const descId = description ? switchId + "-desc" : undefined;
+  return (
+    <label className="switch-row" htmlFor={switchId}>
+      <span className="switch-copy">
+        <strong>{label}</strong>
+        {description && <small id={descId}>{description}</small>}
+      </span>
+      <span className="switch-control">
+        <input
+          id={switchId}
+          type="checkbox"
+          role="switch"
+          checked={checked}
+          disabled={disabled}
+          aria-describedby={descId}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span aria-hidden="true" />
+      </span>
+    </label>
+  );
+}
 export function SearchBar({
   value,
   onChange,

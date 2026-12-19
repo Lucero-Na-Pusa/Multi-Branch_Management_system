@@ -1,5 +1,17 @@
 import { useLayoutEffect, useId, useRef, type ReactNode } from "react";
-import { CircleCheck, CircleX, TicketCheck, X, SearchX } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  CircleAlert,
+  CircleCheck,
+  CirclePause,
+  CircleX,
+  RotateCw,
+  SearchX,
+  ShieldCheck,
+  TicketCheck,
+  UserRound,
+  X,
+} from "lucide-react";
 import { Button } from "./controls";
 
 const icons = { Booked: TicketCheck, Done: CircleCheck, Cancelled: CircleX };
@@ -10,6 +22,40 @@ export function StatusBadge({ status }: { status: Status }) {
     <span className="badge" data-status={status}>
       <Icon aria-hidden />
       {status}
+    </span>
+  );
+}
+
+const roleMeta = {
+  ADMIN: { label: "Admin", icon: ShieldCheck },
+  STAFF: { label: "Staff", icon: BriefcaseBusiness },
+  CUSTOMER: { label: "Customer", icon: UserRound },
+} as const;
+
+export function RoleBadge({ role }: { role: keyof typeof roleMeta }) {
+  const { label, icon: Icon } = roleMeta[role];
+  return (
+    <span className="badge role-badge" data-role={role}>
+      <Icon aria-hidden />
+      {label}
+    </span>
+  );
+}
+
+export function ActiveBadge({
+  active,
+  activeLabel = "Active",
+  inactiveLabel = "Paused",
+}: {
+  active: boolean;
+  activeLabel?: string;
+  inactiveLabel?: string;
+}) {
+  const Icon = active ? CircleCheck : CirclePause;
+  return (
+    <span className="badge active-badge" data-active={active}>
+      <Icon aria-hidden />
+      {active ? activeLabel : inactiveLabel}
     </span>
   );
 }
@@ -108,6 +154,140 @@ export function Skeleton({
     </div>
   );
 }
+
+export function LoadingState({
+  label = "Loading content",
+  variant = "table",
+}: {
+  label?: string;
+  variant?: "stats" | "table" | "cards" | "form";
+}) {
+  return (
+    <div
+      className={"loading-state loading-" + variant}
+      role="status"
+      aria-busy="true"
+      aria-label={label}
+    >
+      <span className="sr-only">{label}</span>
+      {variant === "stats" ? (
+        <>
+          <div className="loading-kpi-grid">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="skeleton loading-box">
+                <span />
+                <span />
+              </div>
+            ))}
+          </div>
+          <div className="skeleton loading-box">
+            <span />
+            <span />
+            <span />
+          </div>
+        </>
+      ) : variant === "cards" ? (
+        <div className="loading-card-grid">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="skeleton loading-box">
+              <span />
+              <span />
+              <span />
+            </div>
+          ))}
+        </div>
+      ) : variant === "form" ? (
+        <div className="skeleton loading-box">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      ) : (
+        <div className="skeleton loading-box">
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ErrorState({
+  title,
+  description,
+  onRetry,
+  retryLabel = "Try again",
+  compact = false,
+}: {
+  title: string;
+  description?: string;
+  onRetry?: () => void;
+  retryLabel?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={compact ? "error-state compact" : "error-state"}
+      role="alert"
+    >
+      <CircleAlert aria-hidden />
+      <div className="stack">
+        <h3>{title}</h3>
+        {description && <p>{description}</p>}
+      </div>
+      {onRetry && (
+        <Button variant="secondary" onClick={onRetry}>
+          <RotateCw aria-hidden />
+          {retryLabel}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  detail,
+  confirmLabel,
+  cancelLabel = "Cancel",
+  variant = "danger",
+  pending = false,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  detail?: string;
+  confirmLabel: string;
+  cancelLabel?: string;
+  variant?: "danger" | "primary";
+  pending?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Modal open={open} title={title} onClose={onCancel}>
+      <p>{description}</p>
+      {detail && <p className="confirm-detail">{detail}</p>}
+      <div className="flow-actions">
+        <Button variant="secondary" onClick={onCancel} disabled={pending}>
+          {cancelLabel}
+        </Button>
+        <Button variant={variant} pending={pending} onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 export function Toast({
   message,
   onDismiss,
@@ -119,7 +299,7 @@ export function Toast({
 }) {
   const Icon = tone === "success" ? CircleCheck : CircleX;
   return (
-    <div className="toast">
+    <div className="toast" data-tone={tone}>
       <Icon aria-hidden />
       <span role={tone === "error" ? "alert" : "status"}>{message}</span>
       <Button

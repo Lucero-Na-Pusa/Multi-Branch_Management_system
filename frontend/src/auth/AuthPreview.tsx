@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Button, Input } from "../components";
 import { RunningPili } from "../demo/PiliPose";
-import { organizations } from "../demo/fixtures";
 import mark from "../../../docs/identity-v2/pila.svg";
 import "../styles/auth.css";
 
@@ -29,30 +28,32 @@ const accounts = [
     icon: BriefcaseBusiness,
     href: "customer.html#staff",
   },
-  { role: "Admin", email: "admin@pila.example", icon: ShieldCheck, href: null },
+  {
+    role: "Admin",
+    email: "admin@pila.example",
+    icon: ShieldCheck,
+    href: "admin.html",
+  },
 ] as const;
 const samplePassword = "PilaDemo24";
-type Result = "registered" | "admin";
 
 function AuthForm({ register }: { register: boolean }) {
-  const [result, setResult] = useState<Result>();
+  const [registered, setRegistered] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
+  const [confirmVisible, setConfirmVisible] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const heading = useRef<HTMLHeadingElement>(null);
-  const title =
-    result === "admin"
-      ? "Admin preview"
-      : result === "registered"
-        ? "Registration preview"
-        : register
-          ? "Create account"
-          : "Welcome back";
+  const title = registered
+    ? "Registration preview"
+    : register
+      ? "Create account"
+      : "Welcome back";
   useEffect(() => {
-    document.title = (register || result ? title : "Log in") + " · Pila";
+    document.title = (register || registered ? title : "Log in") + " · Pila";
     heading.current?.focus({ preventScroll: true });
-  }, [title, register, result]);
+  }, [title, register, registered]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,51 +91,29 @@ function AuthForm({ register }: { register: boolean }) {
     setEmail("");
     setPassword("");
     setVisible(false);
-    if (register) setResult("registered");
+    setConfirmVisible(false);
+    if (register) setRegistered(true);
     else if (account?.href) location.assign(account.href);
-    else if (account?.role === "Admin") setResult("admin");
   }
   return (
     <div className="auth-panel">
-      {result && <BadgeCheck className="auth-check" aria-hidden />}
+      {registered && <BadgeCheck className="auth-check" aria-hidden />}
       <h1 ref={heading} tabIndex={-1}>
         {title}
       </h1>
-      {result ? (
+      {registered ? (
         <div className="stack">
-          {result === "registered" ? (
-            <>
-              <p>
-                Your details passed validation. This preview uses a sample
-                customer and saves no account details.
-              </p>
-              <a className="btn primary" href="customer.html">
-                Open customer preview <ArrowRight aria-hidden />
-              </a>
-            </>
-          ) : (
-            <>
-              <p>
-                Signed in as a demo admin. These sample organizations are
-                read-only.
-              </p>
-              <ul className="auth-organizations">
-                {organizations.map((org) => (
-                  <li key={org.id} className="between">
-                    <strong>{org.name}</strong>
-                    <small>
-                      {org.branches.length}{" "}
-                      {org.branches.length === 1 ? "branch" : "branches"}
-                    </small>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <p>
+            Your details passed validation. This preview uses a sample customer
+            and saves no account details.
+          </p>
+          <a className="btn primary" href="customer.html">
+            Open customer preview <ArrowRight aria-hidden />
+          </a>
           <Button
             variant="secondary"
             onClick={() => {
-              setResult(undefined);
+              setRegistered(false);
               if (register) location.hash = "login";
             }}
           >
@@ -209,10 +188,23 @@ function AuthForm({ register }: { register: boolean }) {
                 label="Confirm password"
                 name="confirmation"
                 required
-                type="password"
+                type={confirmVisible ? "text" : "password"}
                 placeholder="Repeat your password"
                 autoComplete="new-password"
                 error={errors.confirmation}
+                endControl={
+                  <Button
+                    variant="ghost"
+                    onClick={() => setConfirmVisible(!confirmVisible)}
+                    aria-label={
+                      confirmVisible
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                  >
+                    {confirmVisible ? <EyeOff /> : <Eye />}
+                  </Button>
+                }
               />
             )}
             <Button type="submit">

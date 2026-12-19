@@ -18,6 +18,40 @@
 .staff-tools {
   gap: var(--space-6);
 }
+.staff-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  align-self: stretch;
+}
+.staff-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: var(--target);
+  font: var(--label);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.staff-nav a:hover,
+.staff-nav a[aria-current="page"] {
+  color: var(--primary);
+}
+.staff-nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--primary);
+  border-radius: var(--radius-round);
+}
+.staff-nav .lucide {
+  --icon: 1rem;
+}
 .staff-tools .btn {
   border-radius: 50%;
 }
@@ -263,6 +297,18 @@
   margin-top: var(--space-2);
 }
 @media (max-width: 60rem) {
+  .staff-header .wrap {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-top: var(--space-2);
+  }
+  .staff-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    height: 3.1rem;
+    border-top: 1px solid var(--border);
+  }
   .serving-ticket {
     grid-template-columns: auto 1fr auto;
   }
@@ -372,6 +418,16 @@
   .staff-header .wrap {
     min-height: 4rem;
     gap: var(--space-1);
+  }
+  .staff-nav {
+    gap: var(--space-3);
+    justify-content: space-between;
+  }
+  .staff-nav a {
+    font-size: clamp(0.75rem, 3.3vw, 0.875rem);
+  }
+  .staff-nav .staff-signout .lucide {
+    display: none;
   }
   .staff-tools .open-app span {
     display: none;

@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "format:check": "prettier --check src tests index.html customer.html auth.html",
+    "format:check": "prettier --check src tests index.html customer.html auth.html admin.html",
     "build": "npm run typecheck && esbuild src/main.tsx --bundle --minify --legal-comments=linked --loader:.woff2=file --loader:.svg=dataurl --outdir=dist --entry-names=app",
     "typecheck": "tsc --noEmit",
-    "test": "npm run build && node tests/preview.mjs && node tests/customer.mjs && node tests/management.mjs && node tests/staff.mjs && node tests/auth.mjs"
+    "test": "npm run build && node tests/preview.mjs && node tests/customer.mjs && node tests/management.mjs && node tests/staff.mjs && node tests/auth.mjs && node tests/admin.mjs && node tests/profile.mjs"
   },
   "dependencies": {
     "react": "^19.2.0",

@@ -1,0 +1,126 @@
+.profile-page {
+  gap: var(--gap);
+}
+.profile-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--inset);
+  background: var(--poster);
+  color: var(--on-poster);
+  border-radius: var(--radius-ticket);
+}
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.profile-identity .stack {
+  gap: var(--space-1);
+}
+.profile-identity h2 {
+  color: inherit;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+}
+.profile-identity p {
+  color: var(--lavender-50);
+  font: var(--label);
+  font-weight: 500;
+}
+.profile-identity small {
+  color: var(--lavender-200);
+}
+.profile-avatar {
+  width: 3.75rem;
+  height: 3.75rem;
+  font-size: 1.2rem;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.profile-hero .role-badge {
+  background: var(--lavender-50);
+  color: var(--plum-900);
+  border-color: transparent;
+}
+.profile-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.profile-context > div {
+  background: rgb(255 255 255 / 0.12);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: var(--radius-control);
+  padding: var(--space-3) var(--space-4);
+  min-width: 9rem;
+}
+.profile-context dt {
+  font: var(--caption);
+  color: var(--lavender-200);
+}
+.profile-context dd {
+  margin-top: 0.15rem;
+  font: var(--label);
+  color: var(--on-poster);
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.profile-grid .panel {
+  gap: var(--space-4);
+}
+.profile-grid input[type="password"],
+.profile-grid input[name="currentPassword"],
+.profile-grid input[name="newPassword"],
+.profile-grid input[name="confirmPassword"] {
+  padding-right: var(--space-12);
+}
+.profile-switches {
+  display: grid;
+}
+.profile-muted {
+  color: var(--muted);
+}
+.profile-security-status {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--done);
+  color: var(--on-done);
+  font: var(--caption);
+  font-weight: 600;
+}
+.profile-form-actions,
+.profile-actions-bar {
+  margin-top: var(--space-1);
+}
+@media (max-width: 58rem) {
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 36rem) {
+  .profile-hero {
+    padding: var(--space-5);
+    border-radius: var(--radius-panel);
+  }
+  .profile-identity {
+    align-items: flex-start;
+  }
+  .profile-avatar {
+    width: 3rem;
+    height: 3rem;
+    font-size: 1rem;
+  }
+  .profile-context {
+    width: 100%;
+  }
+  .profile-context > div {
+    flex: 1 1 100%;
+  }
+}
