@@ -1,0 +1,126 @@
+openapi: 3.0.3
+info:
+  title: Pila read-only API
+  version: 1.0.0
+paths:
+  /:
+    get:
+      summary: Check the Express process
+      responses:
+        '200':
+          description: Running
+          content:
+            text/html:
+              schema: { type: string }
+  /health:
+    get:
+      summary: Check database connectivity with SELECT 1
+      responses:
+        '200':
+          description: Connected
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, database]
+                properties:
+                  status: { type: string, enum: [OK] }
+                  database: { type: string, enum: [Connected] }
+        '500':
+          description: Connection failed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, database]
+                properties:
+                  status: { type: string, enum: [Error] }
+                  database: { type: string, enum: [Disconnected] }
+  /api/directory:
+    get:
+      summary: List all branches in organization, branch name and ID order
+      description: No parameters or body. Includes only active services belonging to the branch organization. Empty arrays are valid.
+      responses:
+        '200':
+          description: Public directory
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [branches]
+                properties:
+                  branches:
+                    type: array
+                    items: { $ref: '#/components/schemas/Branch' }
+        '400':
+          description: Unexpected parameters or body
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: Database read failed or directory records are invalid
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    head:
+      summary: Check directory availability without returning records
+      responses:
+        '200': { description: Available }
+        '400': { description: Unexpected parameters or body }
+        '503': { description: Directory unavailable }
+components:
+  schemas:
+    Text:
+      type: string
+      pattern: '\S'
+    Time:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: string
+          enum: [Unexpected parameters or body, Directory unavailable, Not found, Method not allowed]
+    Branch:
+      type: object
+      additionalProperties: false
+      required: [id, name, address, organization, operatingHours, services]
+      properties:
+        id: { $ref: '#/components/schemas/Text' }
+        name: { $ref: '#/components/schemas/Text' }
+        address: { $ref: '#/components/schemas/Text' }
+        organization:
+          type: object
+          additionalProperties: false
+          required: [id, name]
+          properties:
+            id: { $ref: '#/components/schemas/Text' }
+            name: { $ref: '#/components/schemas/Text' }
+        operatingHours:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [weekday, opensAt, closesAt]
+            properties:
+              weekday:
+                type: string
+                enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+              opensAt: { $ref: '#/components/schemas/Time' }
+              closesAt: { $ref: '#/components/schemas/Time' }
+        services:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [branchServiceId, name, durationMinutes]
+            properties:
+              branchServiceId: { $ref: '#/components/schemas/Text' }
+              name: { $ref: '#/components/schemas/Text' }
+              durationMinutes: { type: integer, minimum: 1 }

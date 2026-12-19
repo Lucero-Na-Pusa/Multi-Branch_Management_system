@@ -1,10 +1,13 @@
-
 {
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node build/src/server.js"
+    "start": "node build/src/server.js",
+    "generate": "prisma generate --config prisma7.config.ts",
+    "migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "seed": "node prisma/seed.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -14,8 +17,10 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "ajv": "^8.20.0",
     "prisma": "^7.10.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"

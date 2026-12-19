@@ -23,7 +23,16 @@ export function LiveDirectory({
     null,
   );
   const [request, setRequest] = useState(0);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(
+    () => new URLSearchParams(location.search).get("q") ?? "",
+  );
+  function updateQuery(text: string) {
+    setQuery(text);
+    const url = new URL(location.href);
+    if (text) url.searchParams.set("q", text);
+    else url.searchParams.delete("q");
+    history.replaceState(null, "", url);
+  }
   const [selected, setSelected] = useState<DirectoryBranch | null>(null);
   useEffect(() => {
     const controller = new AbortController();
@@ -85,7 +94,7 @@ export function LiveDirectory({
             label="Search organizations, services or branches"
             placeholder="Search services or locations"
             value={query}
-            onChange={setQuery}
+            onChange={updateQuery}
           />
         </div>
       </section>
@@ -119,7 +128,7 @@ export function LiveDirectory({
         <EmptyState
           title="No matching branches"
           action={
-            <Button onClick={() => setQuery("")}>Show all branches</Button>
+            <Button onClick={() => updateQuery("")}>Show all branches</Button>
           }
         />
       ) : (

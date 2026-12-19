@@ -2,13 +2,36 @@ import express from "express";
 import { resolve } from "node:path";
 import prisma from "./config/database.js";
 import { listBranches } from "./directory.js";
+import { isDirectory } from "./directoryContract.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const frontend = resolve("../frontend");
 
-app.use(express.json());
+app.disable("x-powered-by");
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+app.all("/api/directory", (req, res, next) => {
+  if (!["GET", "HEAD"].includes(req.method)) {
+    res
+      .set("Allow", "GET, HEAD")
+      .status(405)
+      .json({ error: "Method not allowed" });
+    return;
+  }
+  if (
+    /\?./.test(req.originalUrl) ||
+    req.headers["transfer-encoding"] ||
+    Number(req.headers["content-length"] ?? 0) !== 0
+  ) {
+    res.status(400).json({ error: "Unexpected parameters or body" });
+    return;
+  }
+  next();
+});
 
 app.get("/", (_req, res) => {
   res.send("Multi-Branch Queue Management API is running!");
@@ -25,10 +48,16 @@ app.get("/health", async (_req, res) => {
 
 app.get("/api/directory", async (_req, res) => {
   try {
-    res.json({ branches: await listBranches() });
+    const branches = await listBranches();
+    if (!isDirectory(branches)) throw new Error("Invalid directory data");
+    res.json({ branches });
   } catch {
     res.status(503).json({ error: "Directory unavailable" });
   }
+});
+
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "Not found" });
 });
 
 app.get("/directory", (_req, res) => {

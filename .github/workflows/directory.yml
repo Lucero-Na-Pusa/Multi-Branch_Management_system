@@ -1,0 +1,58 @@
+name: Pila verification and delivery
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PILA_TEST_DATABASE_URL: postgresql://postgres:test_only@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm --prefix backend ci
+      - run: npm --prefix frontend ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm --prefix backend run generate
+      - run: npm --prefix backend test
+      - run: npm --prefix frontend run format:check
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run test:directory
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: pila-directory-${{ github.sha }}
+          if-no-files-found: error
+          path: |
+            backend/build/
+            backend/package*.json
+            backend/prisma/schema.prisma
+            backend/prisma/migrations/
+            backend/prisma7.config.ts
+            frontend/directory.html
+            frontend/dist/
+            docs/openapi.yaml

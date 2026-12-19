@@ -1,13 +1,29 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { readFile } from "node:fs/promises";
+
+import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { chromium } from "playwright";
 
 const backend = new URL("../../backend/", import.meta.url);
-const { Client } = createRequire(new URL("package.json", backend))("pg");
+const requireBackend = createRequire(new URL("package.json", backend));
+const { Client } = requireBackend("pg");
+const parser = requireBackend("@apidevtools/swagger-parser");
+const Ajv = requireBackend("ajv");
+const spec = await parser.validate(
+  fileURLToPath(new URL("../docs/openapi.yaml", backend)),
+);
+const ajv = new Ajv();
+async function checkedJson(response, path = "/api/directory") {
+  const schema =
+    spec.paths[path].get.responses[response.status].content["application/json"]
+      .schema;
+  const data = await response.json();
+  assert(ajv.validate(schema, data), ajv.errorsText());
+  return data;
+}
 const connection = new URL(process.env.PILA_TEST_DATABASE_URL);
 assert(["postgres:", "postgresql:"].includes(connection.protocol));
 assert(["localhost", "127.0.0.1", "[::1]"].includes(connection.hostname));
@@ -42,13 +58,29 @@ try {
     });
   });
   const endpoint = origin + "/api/directory";
-  assert.deepEqual(await (await fetch(origin + "/health")).json(), {
-    status: "OK",
-    database: "Connected",
-  });
+  assert.deepEqual(
+    await checkedJson(await fetch(origin + "/health"), "/health"),
+    {
+      status: "OK",
+      database: "Connected",
+    },
+  );
+  for (const [path, method, status, message] of [
+    ["?extra=1", "GET", 400, "Unexpected parameters or body"],
+    ["", "POST", 405, "Method not allowed"],
+    ["/missing", "GET", 404, "Not found"],
+  ]) {
+    const response = await fetch(endpoint + path, { method });
+    assert.equal(response.status, status);
+    if (status === 405)
+      assert.equal(response.headers.get("allow"), "GET, HEAD");
+    const body = await response.json();
+    assert(ajv.validate(spec.components.schemas.Error, body));
+    assert.deepEqual(body, { error: message });
+  }
   const unavailable = await fetch(endpoint);
   assert.equal(unavailable.status, 503);
-  assert.deepEqual(await unavailable.json(), {
+  assert.deepEqual(await checkedJson(unavailable), {
     error: "Directory unavailable",
   });
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
@@ -59,18 +91,38 @@ try {
   const click = (name) => page.getByRole("button", { name }).click();
   await page.goto(origin + "/directory");
   await page.getByText("Couldn’t load branches").waitFor();
-  await db.query(
-    await readFile(
-      new URL("prisma/migrations/20261218234705_init/migration.sql", backend),
-      "utf8",
-    ),
+  const run = (...args) =>
+    execFileSync(process.execPath, args, {
+      cwd: backend,
+      env: { ...process.env, DATABASE_URL: connection.href },
+      stdio: "inherit",
+    });
+  run(
+    "node_modules/prisma/build/index.js",
+    "migrate",
+    "deploy",
+    "--config",
+    "prisma7.config.ts",
   );
   await click("Try again");
   await page.getByText("No branches listed yet").waitFor();
-  await db.query(
-    await readFile(new URL("directory.sql", import.meta.url), "utf8"),
-  );
-  const { branches } = await (await fetch(endpoint)).json();
+  run("prisma/seed.mjs");
+  run("prisma/seed.mjs");
+  const accounts = await db.query(`SELECT email, role, "branchId" FROM "User" u
+    LEFT JOIN "OrganizationMembership" m ON m."userId" = u.id
+    LEFT JOIN "BranchStaffAssignment" a ON a."userId" = u.id ORDER BY email`);
+  assert.deepEqual(accounts.rows, [
+    { email: "admin@pila.example", role: "ADMIN", branchId: null },
+    { email: "customer@pila.example", role: null, branchId: null },
+    { email: "staff@pila.example", role: "STAFF", branchId: "east" },
+  ]);
+  await db.query(`INSERT INTO "BranchService" (id,"branchId","serviceId",price,"durationMinutes","updatedAt")
+    VALUES ('wrong-org','east','diagnostic',10,10,now())`);
+  const head = await fetch(endpoint, { method: "HEAD" });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), "");
+  assert.equal(head.headers.get("cache-control"), "no-store");
+  const { branches } = await checkedJson(await fetch(endpoint));
   assert.deepEqual(
     branches.map((b) => b.id),
     ["central", "east", "west"],
@@ -122,6 +174,18 @@ try {
     await details.getByText("No services listed").waitFor();
     await click("Close dialog");
   }
+  await search.fill("Makati portrait");
+  await page.reload();
+  await page.getByText("East Wing").waitFor();
+  assert.equal(await search.inputValue(), "Makati portrait");
+  assert.equal(await page.locator(".directory-card").count(), 1);
+  await db.query(
+    `UPDATE "BranchOperatingHour" SET "opensAt"='25:00' WHERE id='am'`,
+  );
+  assert.equal((await fetch(endpoint)).status, 503);
+  await db.query(
+    `UPDATE "BranchOperatingHour" SET "opensAt"='09:00' WHERE id='am'`,
+  );
   await page.route(
     endpoint,
     (route) => route.fulfill({ json: { branches: [{}] } }),

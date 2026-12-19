@@ -4,23 +4,38 @@ The local integration branch starts from [Lucero’s dev commit 80fde1e](https:/
 
 ## Run the directory
 
-Use Node 24, npm 11 and an empty **local development** PostgreSQL database. Set `DATABASE_URL` in `backend/.env` using the local database credentials. Keep that file out of Git and the browser bundle. From the repository root run the following commands.
+Use Node 24, npm 11 and an empty **local development** PostgreSQL database named `pila_demo`. Set `DATABASE_URL` in `backend/.env` using the local database credentials. Keep that file out of Git and the browser bundle. From the repository root run the following commands.
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run build
 cd backend
 npm ci
-npx prisma migrate deploy --config prisma7.config.ts
+npm run migrate
+npm run seed
 npm run build
 npm start
 ```
 
 Open [Explore](http://127.0.0.1:3000/directory) and [database health](http://127.0.0.1:3000/health). Express defaults to loopback on port 3000. The server reads `HOST` and `PORT` when set. The backend builds into `build/` to keep the checked-in generated files under `dist/` untouched.
 
-An empty database shows “No branches listed yet”. To try the search, run [the sample SQL](../tests/directory.sql) once in the empty local database after migration and select **Refresh**. Search for **Makati portrait** and open **East Wing**. Expect one 45-minute service and two Monday opening periods. The inactive service should be absent.
+Skip the seed to see “No branches listed yet”. You can run `npm run seed` in `backend` later and select **Refresh**. Search for **Makati portrait** and open **East Wing**. Expect one 45-minute service and two Monday opening periods. The inactive service should be absent.
+
+### Demo accounts
+
+Use a URL such as `postgresql://USER:PASSWORD@127.0.0.1:5432/pila_demo`. The seed requires loopback, no URL options and a non-production environment. It inserts missing fixture IDs in one transaction. Repeating it preserves existing records. Reserve this database for synthetic data.
+
+| Account | Example data |
+| --- | --- |
+| admin@pila.example | Northstar Studio administrator |
+| staff@pila.example | Northstar Studio staff assigned to East Wing |
+| customer@pila.example | Completed portrait booking and linked queue entry |
+
+The demo password is `PilaDemo24`. Each row uses a random salt and Node scrypt defaults with a 64-byte key. These records support development only. There is no database login endpoint.
 
 ## What the page reads
+
+See the [OpenAPI specification](../../docs/openapi.yaml) and [architecture and ERD](../../docs/architecture.md). The page preserves searches in its URL, for example [/directory?q=Makati](http://127.0.0.1:3000/directory?q=Makati). The API accepts GET and HEAD without query parameters or a request body. Unexpected input returns 400, unsupported methods return 405 with an Allow header, and unknown API routes return 404. Errors use a single `error` string. HEAD has no response body.
 
 [GET /api/directory](http://127.0.0.1:3000/api/directory) returns a `branches` array sorted by organization and branch. Each record includes the branch ID, name, address, organization ID and name, operating periods, and active services with their branch service IDs, names and durations. An empty directory returns HTTP 200 with an empty array. A failed database read returns HTTP 503 and a retry action. The page never substitutes sample records.
 
@@ -39,6 +54,6 @@ The [schema](../../backend/prisma/schema.prisma) separates bookings from queue e
 
 ## Repeat the checks
 
-Run `npm test` and `npm run format:check` in `frontend` for the file previews. For the database test, install Playwright Chromium or set `CHROME_PATH` as described in the [frontend guide](../README.md#development). Set `PILA_TEST_DATABASE_URL` in the shell to a loopback PostgreSQL URL without query parameters, using a local role allowed to create databases. Run `npm run test:directory` in `frontend`.
+Run `npm test` in `backend` for validation and seed guards. Run `npm test` and `npm run format:check` in `frontend` for the file previews. For the database test, install Playwright Chromium or set `CHROME_PATH` as described in the [frontend guide](../README.md#development). Set `PILA_TEST_DATABASE_URL` in the shell to a loopback PostgreSQL URL without query parameters, using a local role allowed to create databases. Run `npm run test:directory` in `frontend`.
 
-The [test](../tests/directory.mjs) builds both applications, creates a separate randomly named database, checks failure before migration, applies the initial migration, and exercises empty data, search, details, malformed responses, refresh and reload in Chromium. It drops the temporary database on exit.
+The [test](../tests/directory.mjs) builds both applications, creates a separate randomly named database, checks failure before migration, deploys all migrations, seeds twice, validates live JSON against OpenAPI, and exercises empty data, search, details, malformed responses, refresh and reload in Chromium. It drops the temporary database on exit.
