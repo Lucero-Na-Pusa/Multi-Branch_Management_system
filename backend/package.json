@@ -1,9 +1,10 @@
 
 {
+  "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node build/src/server.js"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

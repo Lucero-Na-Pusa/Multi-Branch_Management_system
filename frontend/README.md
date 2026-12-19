@@ -2,6 +2,8 @@
 
 Open [index.html](index.html) after building. The preview runs from disk and loads its fonts locally. Keep the adjacent `docs/identity` and `docs/identity-v2` folders in place for source assets and the brand guide.
 
+For the database-backed branch directory, see [Step 10 setup and API handoff](docs/Integration.md). The file previews below still use sample data.
+
 ## Customer navigation
 
 Open [customer.html](customer.html) or choose **Open customer app** in the dashboard preview. Home, Explore, My bookings and History use the same navigation links in a desktop sidebar and a mobile bottom bar. Help opens a dialog with a link back to the design system.
@@ -84,7 +86,7 @@ export function BookingSummary({ booking, open }: {
 }
 ```
 
-These client components expect React, React DOM and Lucide React. The entry imports global CSS including element defaults. Use `data-theme="dark"` or `data-theme="light"` on the root. The demo handles storage and hash navigation separately in [main.tsx](src/main.tsx). The demo uses local display models for bookings, branches and queue entries.
+These client components expect React, React DOM and Lucide React. The entry imports global CSS including element defaults. Use `data-theme="dark"` or `data-theme="light"` on the root. The demo handles storage and hash navigation separately in [main.tsx](src/main.tsx). Keep the demo models separate from [directory API records](src/customer/directoryApi.ts).
 
 ## Component registry
 

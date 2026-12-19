@@ -219,6 +219,21 @@
 .directory .org-grid {
   gap: var(--space-4);
 }
+.live-directory {
+  display: grid;
+  gap: var(--space-6);
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-12);
+  overflow-wrap: anywhere;
+}
+.live-directory .modal-body p {
+  margin-top: var(--space-2);
+}
+.live-directory .btn {
+  min-width: var(--target);
+}
+.directory.live-directory .directory-card,
 .customer-shell .directory .directory-card {
   display: flex;
   align-items: stretch;
@@ -365,6 +380,7 @@
     grid-template-columns: 1fr;
     gap: var(--space-3);
   }
+  .directory.live-directory .directory-card,
   .customer-shell .directory .directory-card {
     padding: var(--space-4);
     gap: var(--space-3);
