@@ -1,3 +1,4 @@
+import { Summary, Pending } from "./liveSummary";
 import { useRead, type Action } from "./liveApi";
 type Item = { id: string };
 type Store = {
@@ -29,8 +30,9 @@ export function Admin({
   version: number;
 }) {
   const path = "/admin/" + encodeURIComponent(org);
-  const { value, error } = useRead<Store>(path, version);
-  if (!value) return <p>{error || "Loading…"}</p>;
+  const { value, error, retry } = useRead<Store>(path, version);
+  if (!value)
+    return <Pending name="organization" error={error} retry={retry} />;
   function editor(
     kind: Kind,
     fields: Record<string, string | number>,
@@ -127,6 +129,19 @@ export function Admin({
     <div className="stack">
       <section className="panel stack">
         <h2>{value.name}</h2>
+        <Summary
+          counts={{
+            Branches: value.branches.length,
+            Offerings: value.branches.reduce(
+              (n, b) => n + b.branchServices.length,
+              0,
+            ),
+            Assignments: value.branches.reduce(
+              (n, b) => n + b.staffAssignments.length,
+              0,
+            ),
+          }}
+        />
         {editor("organization", { name: value.name })}
         <h3>New branch</h3>
         {editor("branch", { name: "", address: "" })}

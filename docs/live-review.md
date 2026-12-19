@@ -35,7 +35,7 @@ Routes use the prefix `/api/live`. Send JSON and `X-Pila: 1` on POST. The sessio
 | GET /queue/:branchId, POST /queue/:branchId | Waiting and serving tickets. Write entryId and status (SERVING, COMPLETED, SKIPPED or CANCELLED). |
 | GET /admin/:org, POST /admin/:org | Organization records and changes. See [input schemas](../backend/src/management.ts) for each operation. |
 
-The application polls bookings, slots and queues every three seconds. Reservations lock the customer then the branch and recheck availability in one transaction. Check-in, cancellation and staff actions lock the branch and update linked records atomically. Other writers must follow the same locking convention to preserve capacity.
+The application polls bookings, slots and queues every three seconds while visible and refreshes them when the tab becomes visible again. Reservations lock the customer then the branch and recheck availability in one transaction. Check-in, cancellation and staff actions lock the branch and update linked records atomically. Other writers must follow the same locking convention to preserve capacity.
 
 ## Verification and rollback
 

@@ -15,3 +15,7 @@ Open [the review guide](docs/live-review.md) for the PostgreSQL-backed applicati
 [GitHub Actions](.github/workflows/directory.yml) runs builds, formatting, backend tests and Chromium flows against disposable PostgreSQL on pull requests, manual runs and pushes to dev or main. Successful pushes package the compiled application and directory, backend, dependency manifests, migrations and contract as a downloadable artifact. Deployment requires a hosting target and approval for public directory access.
 
 To run an extracted artifact on Node 24, supply DATABASE_URL for a migrated database, then run `npm ci --omit=dev` and `npm start` in its backend folder. Keep the sibling frontend folder in place. Apply migrations separately from a full checkout. Demo seed files are excluded.
+
+## Dashboard walkthrough
+
+Read the [role guide](docs/dashboard-guide.md) or open the [six-slide defense presentation](docs/defense.html) locally and use Page Down.

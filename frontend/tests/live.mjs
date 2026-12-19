@@ -28,6 +28,29 @@ export async function verifyLive(browser, origin, db) {
       });
   };
   const customer = await login("customer");
+
+  async function narrow(page) {
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 320, height: 800 });
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      "Dashboard overflows at 320px",
+    );
+    await page.setViewportSize(size);
+  }
+  await customer.route("**/api/directory", (route) => route.abort(), {
+    times: 1,
+  });
+  await customer.reload();
+  const retry = button(customer, "Retry directory");
+  await retry.waitFor();
+  await retry.press("Enter");
+  await customer
+    .locator('option[value="east-portrait"]')
+    .waitFor({ state: "attached" });
+  await narrow(customer);
   const staff = await login("staff");
   const admin = await login("admin");
   assert.equal(
@@ -51,7 +74,16 @@ export async function verifyLive(browser, origin, db) {
     (await customer.request.post(url + "/logout", { data: {} })).status(),
     403,
   );
+
+  await admin.route(
+    "**/api/live/admin/*",
+    (route) => route.fulfill({ status: 503, json: { error: "Unavailable" } }),
+    { times: 1 },
+  );
   await button(admin, "Administration").click();
+  await button(admin, "Retry organization").click();
+  await admin.locator("dt").getByText("Branches").waitFor();
+  await narrow(admin);
   const section = admin.locator("section").filter({ hasText: "New branch" });
   const form = section.locator("form").last();
   await form.getByLabel("Name").fill("Annex test");
@@ -199,11 +231,49 @@ export async function verifyLive(browser, origin, db) {
   await customer.getByText("Next in line").waitFor();
   await capture(customer, "ticket");
   await button(staff, "Staff queue").click();
+
+  await button(staff, "Serve").waitFor();
+  await narrow(staff);
+  assert.equal(
+    await customer
+      .locator("dt", { hasText: "In queue" })
+      .locator("xpath=following-sibling::dd")
+      .innerText(),
+    "1",
+  );
   await button(staff, "Serve").click();
   await customer.getByText("Ticket #2 · Serving").waitFor();
   await capture(staff, "staff");
+  const completed = customer
+    .locator("dt", { hasText: "Completed" })
+    .locator("xpath=following-sibling::dd");
+  const before = Number(await completed.innerText());
   await button(staff, "Complete").click();
   await customer.getByText("Ticket #2 · Completed").waitFor();
+
+  assert.equal(Number(await completed.innerText()), before + 1);
+  // Simulate Page Visibility events in headless Chromium.
+  let reads = 0;
+  customer.on("request", (r) => {
+    if (r.url() === url + "/bookings") reads++;
+  });
+  await customer.evaluate(() => {
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: true,
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await customer.waitForTimeout(3300);
+  assert.equal(reads, 0);
+  const resumed = customer.waitForResponse(
+    (r) => r.url() === url + "/bookings",
+  );
+  await customer.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await resumed;
   const entry = (
     await db.query('SELECT id FROM "QueueEntry" WHERE "queueNumber"=2')
   ).rows[0];
