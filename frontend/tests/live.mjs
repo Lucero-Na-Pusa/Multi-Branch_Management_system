@@ -15,7 +15,7 @@ export async function verifyLive(browser, origin, db) {
     await page.goto(origin + "/app");
     assert.equal((await page.request.get(url + "/bookings")).status(), 401);
     await page.getByLabel("Email").fill(role + "@pila.example");
-    await page.getByLabel("Password").fill("PilaDemo24");
+    await page.locator("input[name=password]").fill("PilaDemo24");
     await button(page, "Sign in").click();
     await button(page, "Appointments").waitFor();
     return page;
@@ -101,6 +101,14 @@ export async function verifyLive(browser, origin, db) {
   await button(record, "Remove").first().click();
   await record.waitFor({ state: "detached" });
   await admin.getByRole("heading", { name: "East Annex" }).waitFor();
+  await button(admin, "Services & hours").click();
+  await admin.getByLabel("Find a branch").fill("East Annex");
+  await admin.getByRole("heading", { name: "Opening hours" }).waitFor();
+  await narrow(admin);
+  await button(admin, "Users & staff").click();
+  await admin.getByLabel("Staff email").first().waitFor();
+  await button(admin, "Organization").click();
+  await admin.getByLabel("Name", { exact: true }).waitFor();
   assert(
     !(
       await (await admin.request.get(url + "/admin/studio")).json()
@@ -215,12 +223,26 @@ export async function verifyLive(browser, origin, db) {
   console.log(
     "Competing sessions, customer isolation, date guard and cancellation passed",
   );
+  await button(customer, "Explore").click();
+  await customer
+    .getByLabel("Search branches and services")
+    .fill("no-such-studio");
+  await customer.getByText("No matching services.").waitFor();
+  await customer.getByLabel("Search branches and services").fill("portrait");
+  await customer.locator(".place").first().click();
   await customer.locator("select").selectOption("east-portrait");
   await customer.locator("[type=date]").fill(date);
   await button(customer, /9:00/i).first().click();
+  await button(customer, "Confirm booking").waitFor();
+  assert.equal((await slots()).length, 9);
+  await button(customer, "Edit").click();
+  await button(customer, /9:00/i).first().click();
+  await button(customer, "Confirm booking").click();
   await customer.getByText("Confirmed", { exact: true }).waitFor();
   await customer.reload();
   await customer.getByText("Confirmed", { exact: true }).waitFor();
+  await customer.locator('.days button[data-status="Booked"]').first().click();
+  await button(customer, /Show all visits/).click();
   // Move the fixture to the day of the visit without depending on the test runner's clock.
   const update = await db.query(
     `UPDATE "Booking" SET "scheduledAt"=now() AT TIME ZONE 'UTC' WHERE "customerId"='demo-customer' AND status='CONFIRMED'`,
@@ -241,6 +263,10 @@ export async function verifyLive(browser, origin, db) {
       .innerText(),
     "1",
   );
+  const search = staff.getByLabel("Find a ticket").first();
+  await search.fill("unknown");
+  await staff.getByText("No matching tickets.").first().waitFor();
+  await search.fill("");
   await button(staff, "Serve").click();
   await customer.getByText("Ticket #2 · Serving").waitFor();
   await capture(staff, "staff");
@@ -283,9 +309,43 @@ export async function verifyLive(browser, origin, db) {
     ).status(),
     409,
   );
+  await button(customer, "History").click();
+  await customer.getByText("Ticket #2 · Completed").waitFor();
+  await button(customer, "Account").click();
+  await customer.getByText("customer@pila.example").waitFor();
+  await button(customer, "Dark mode").click();
+  await customer.reload();
+  await button(customer, "Account").click();
+  assert.equal(
+    await button(customer, "Dark mode").getAttribute("aria-pressed"),
+    "true",
+  );
+  await narrow(customer);
+  await button(customer, "Dark mode").click();
   await button(customer, "Sign out").click();
   await button(customer, "Sign in").waitFor();
   assert.equal((await customer.request.get(url + "/me")).status(), 401);
+  await narrow(customer);
+  await capture(customer, "signin");
+  await customer
+    .getByRole("link", { name: "Create an account" })
+    .press("Enter");
+  await customer.locator("input[name=fullName]").fill("Test guest");
+  await customer.locator("input[name=email]").fill("guest@example.test");
+  await customer.locator("input[name=password]").fill("local-test-only");
+  await customer.locator("input[name=confirmation]").fill("mismatch");
+  await button(customer, "Create account").click();
+  await customer.getByText("Enter the same password again.").waitFor();
+  await customer.locator("input[name=confirmation]").fill("local-test-only");
+  await button(customer, "Create account").click();
+  await button(customer, "Appointments").waitFor();
+  assert.equal(await button(customer, "Administration").count(), 0);
+  await customer.reload();
+  await button(customer, "Account").click();
+  await customer
+    .getByRole("heading", { name: "Test guest", exact: true })
+    .waitFor();
+  await customer.getByText("guest@example.test").waitFor();
   assert.deepEqual(errors, []);
   console.log(
     "Browser booking, reload, check-in, live serving, completion, stale action and logout passed",

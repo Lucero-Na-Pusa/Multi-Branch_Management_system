@@ -37,7 +37,16 @@ const accounts = [
 ] as const;
 const samplePassword = "PilaDemo24";
 
-function AuthForm({ register }: { register: boolean }) {
+type AuthProps = {
+  register: boolean;
+  live?: {
+    submit: (path: string, body: unknown) => Promise<boolean>;
+    busy: boolean;
+    error: string;
+    switchMode: () => void;
+  };
+};
+function AuthForm({ register, live }: AuthProps) {
   const [registered, setRegistered] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -59,7 +68,7 @@ function AuthForm({ register }: { register: boolean }) {
     event.preventDefault();
     const form = event.currentTarget;
     const address = email.trim().toLowerCase();
-    const account = accounts.find((item) => item.email === address);
+    const account = !live && accounts.find((item) => item.email === address);
     const issues: Record<string, string> = {};
     if (register && !form.fullName.value.trim())
       issues.fullName = "Enter your name.";
@@ -73,7 +82,7 @@ function AuthForm({ register }: { register: boolean }) {
         issues.password = "Use at least 8 characters.";
       if (!form.confirmation.value || form.confirmation.value !== password)
         issues.confirmation = "Enter the same password again.";
-    } else if (!Object.keys(issues).length) {
+    } else if (!live && !Object.keys(issues).length) {
       if (!account)
         issues.email =
           "Choose a demo account below to fill in the login details.";
@@ -88,12 +97,21 @@ function AuthForm({ register }: { register: boolean }) {
       if (field instanceof HTMLInputElement) field.focus();
       return;
     }
+    if (live) {
+      if (!live.busy)
+        void live.submit(register ? "/register" : "/login", {
+          email: address,
+          password,
+          ...(register ? { name: form.fullName.value.trim() } : {}),
+        });
+      return;
+    }
     setEmail("");
     setPassword("");
     setVisible(false);
     setConfirmVisible(false);
     if (register) setRegistered(true);
-    else if (account?.href) location.assign(account.href);
+    else if (account && account.href) location.assign(account.href);
   }
   return (
     <div className="auth-panel">
@@ -124,13 +142,23 @@ function AuthForm({ register }: { register: boolean }) {
         <>
           <p>
             {register ? "Already have an account?" : "New to Pila?"}{" "}
-            <a href={register ? "#login" : "#register"}>
+            <a
+              onClick={
+                live
+                  ? (e) => {
+                      e.preventDefault();
+                      live.switchMode();
+                    }
+                  : undefined
+              }
+              href={register ? "#login" : "#register"}
+            >
               {register ? "Log in" : "Create an account"}
             </a>
           </p>
           <form
             noValidate
-            autoComplete="off"
+            autoComplete={live ? "on" : "off"}
             onSubmit={submit}
             onInput={(event) => {
               if (!(event.target instanceof HTMLInputElement)) return;
@@ -172,7 +200,9 @@ function AuthForm({ register }: { register: boolean }) {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               error={errors.password}
-              autoComplete="new-password"
+              autoComplete={
+                live && !register ? "current-password" : "new-password"
+              }
               endControl={
                 <Button
                   variant="ghost"
@@ -207,12 +237,13 @@ function AuthForm({ register }: { register: boolean }) {
                 }
               />
             )}
-            <Button type="submit">
-              {register ? "Create account" : "Log in"}{" "}
+            {live?.error && <p role="alert">{live.error}</p>}
+            <Button disabled={live?.busy} type="submit">
+              {register ? "Create account" : live ? "Sign in" : "Log in"}{" "}
               <ArrowRight aria-hidden />
             </Button>
           </form>
-          {!register && (
+          {!live && !register && (
             <div
               className="auth-demos"
               role="group"
@@ -239,9 +270,15 @@ function AuthForm({ register }: { register: boolean }) {
               ))}
             </div>
           )}
-          <small className="auth-note">
-            Preview only. Use sample details and a made-up password.
-          </small>
+          {live ? (
+            <a className="auth-note" href="/directory">
+              Browse branches
+            </a>
+          ) : (
+            <small className="auth-note">
+              Preview only. Use sample details and a made-up password.
+            </small>
+          )}
         </>
       )}
     </div>
@@ -252,10 +289,10 @@ export function AuthPreview({
   dark,
   toggleTheme,
   register,
-}: {
+  live,
+}: AuthProps & {
   dark: boolean;
   toggleTheme: () => void;
-  register: boolean;
 }) {
   return (
     <main className="auth-shell">
@@ -286,7 +323,11 @@ export function AuthPreview({
         >
           {dark ? <Sun /> : <Moon />}
         </Button>
-        <AuthForm key={register ? "register" : "login"} register={register} />
+        <AuthForm
+          live={live}
+          key={register ? "register" : "login"}
+          register={register}
+        />
       </div>
     </main>
   );

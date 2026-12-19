@@ -1,13 +1,13 @@
 # Pila live application · local review for Lucero
 
-The branch `codex/live-booking` extends `codex/directory-delivery` at `3c00073`. No shared migration or publication is required for review.
+See the [dashboard guide](dashboard-guide.md) for the live screens and remaining API dependencies. No shared migration or publication is required for review.
 
 ## Try the live workflow
 
 Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply both migrations. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
 
 1. Sign in as the demo administrator. Under Administration add a branch, service and opening period later today. Assign the demo staff account. Reload to verify persistence.
-2. Sign in as the demo customer or register. Choose the service and date. Selecting a time immediately confirms the reservation. Check in on the appointment date.
+2. Sign in as the demo customer or register. Choose the service and date. Select an available time, review the details and choose **Confirm booking**. Check in on the appointment date.
 3. Sign in as the staff member. Open Staff queue, serve the ticket and complete it. Watch the customer's ticket update. Sign in again after assignment changes to refresh navigation.
 
 ## Decisions for Lucero
