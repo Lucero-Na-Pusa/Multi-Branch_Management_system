@@ -1,0 +1,6 @@
+# Keep files checked by Prettier consistent on Windows and Unix.
+*.css text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
