@@ -5,20 +5,28 @@ Follow the [local setup](../frontend/docs/Integration.md#run-the-directory), the
 ## Customer
 
 1. Under **Appointments**, choose a branch and service. Check the address and select a date in Manila time. If no openings appear, try another operating day.
-2. **Selecting a time immediately reserves it.** Check My visits for a confirmation before retrying an interrupted booking. If someone else took the slot, select another time.
+2. Select a time and review the service, branch and Manila date. Choose **Confirm booking** to reserve it. **Edit** returns to the time choices without reserving a slot. Check My visits for a confirmation before retrying an interrupted booking. If someone else took the slot, select another time.
 3. On the scheduled day choose **Check in**. Keep the ticket number handy. The number ahead can change as staff serve people. To withdraw before service begins, choose **Cancel visit** and confirm.
+
+Use **Explore** to search by organization, address or service. Select a highlighted calendar date to filter visits and choose **Show all visits** to clear the filter. **History** shows completed and cancelled visits.
 
 Booked counts confirmed reservations without tickets. In queue includes waiting and serving tickets. Completed counts finished visits across your history. Cancelled visits remain in the list and contribute to none of these counts.
 
 ## Staff
 
-Open **Staff queue** and check the branch name. Match the ticket and service before choosing **Serve**. Waiting decreases and Serving increases. Choose **Complete** when finished. Only one ticket can be served at a time per branch. **Skip** and **Cancel** both cancel the associated booking. Use these actions only when intended.
+Open **Staff queue** and check the branch name. Search by ticket number or service. Match the ticket and service before choosing **Serve**. Waiting decreases and Serving increases. Choose **Complete** when finished. Only one ticket can be served at a time per branch. **Skip** and **Cancel** both cancel the associated booking. Use these actions only when intended.
 
 ## Administrator
 
-Under **Administration**, add a branch with its address. In that branch, add a service with its price in pesos and duration in minutes. Add non-overlapping opening hours and assign staff by existing account email. Save each form separately. Reload and reopen Administration to verify changes. Have staff sign in again after assignment changes.
+Under **Administration**, add a branch with its address. Choose **Services & hours** to add a service with its price in pesos, duration in minutes and non-overlapping opening hours. In **Users & staff**, assign staff by existing account email. Save each form separately. Reload and reopen Administration to verify changes. Have staff sign in again after assignment changes.
 
 Offerings and assignments count branch records. One person assigned to two branches contributes two assignments.
+
+## Account and API limits
+
+**Account** shows the signed-in name, email, memberships and staff assignments from the server. The theme preference is shared on this browser. If browser storage is blocked, the change lasts until reload.
+
+The live API still needs operations for editing personal details, changing a password, saving notification preferences, creating or deleting organizations and managing user roles. The preview forms for these features still use sample data. The booking response needs stable branch and service IDs for exact rebooking. Directory search currently uses the names and addresses supplied by the server.
 
 ## Recovery
 

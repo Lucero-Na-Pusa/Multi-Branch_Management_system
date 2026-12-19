@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Summary, Pending } from "./liveSummary";
 import { useRead, type Action } from "./liveApi";
 type Item = { id: string };
@@ -29,10 +30,18 @@ export function Admin({
   act: Action;
   version: number;
 }) {
+  const [page, select] = useState("Branches");
+  const [search, filter] = useState("");
   const path = "/admin/" + encodeURIComponent(org);
   const { value, error, retry } = useRead<Store>(path, version);
   if (!value)
     return <Pending name="organization" error={error} retry={retry} />;
+  const branches = value.branches.filter((b) =>
+    [b.name, b.address]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   function editor(
     kind: Kind,
     fields: Record<string, string | number>,
@@ -142,70 +151,132 @@ export function Admin({
             ),
           }}
         />
-        {editor("organization", { name: value.name })}
-        <h3>New branch</h3>
-        {editor("branch", { name: "", address: "" })}
-      </section>
-      {value.branches.map((b) => (
-        <section className="panel stack" key={b.id}>
-          <h2>{b.name}</h2>
-          {editor("branch", { name: b.name, address: b.address }, b.id)}
-          <h3>Services</h3>
-          {b.branchServices.map((s) =>
-            editor(
-              "offer",
-              {
-                name: s.service.name,
-                price: Number(s.price),
-                durationMinutes: s.durationMinutes,
-              },
-              s.id,
-              b.id,
-            ),
-          )}
-          {editor(
-            "offer",
-            { name: "", price: 0, durationMinutes: 30 },
-            undefined,
-            b.id,
-          )}
-          <h3>Opening hours</h3>
-          {b.operatingHours.map((h) =>
-            editor(
-              "hours",
-              { weekday: h.weekday, opensAt: h.opensAt, closesAt: h.closesAt },
-              h.id,
-              b.id,
-            ),
-          )}
-          {editor(
-            "hours",
-            { weekday: "MONDAY", opensAt: "09:00", closesAt: "17:00" },
-            undefined,
-            b.id,
-          )}
-          <h3>Staff</h3>
-          {b.staffAssignments.map((a) => (
-            <div key={a.id} className="between">
-              {a.user.email}
-              <button
-                className="quiet"
-                onClick={() =>
-                  act(path, {
-                    kind: "remove",
-                    target: "staff",
-                    branchId: b.id,
-                    id: a.id,
-                  })
-                }
-              >
-                Unassign
-              </button>
-            </div>
+        <div
+          className="row"
+          role="group"
+          aria-label={value.name + " management"}
+        >
+          {[
+            "Organization",
+            "Branches",
+            "Services & hours",
+            "Users & staff",
+          ].map((name) => (
+            <button
+              key={name}
+              className="quiet"
+              aria-pressed={page === name}
+              onClick={() => {
+                select(name);
+                filter("");
+              }}
+            >
+              {name}
+            </button>
           ))}
-          {editor("staff", { email: "" }, undefined, b.id)}
-        </section>
-      ))}
+        </div>
+        {page === "Organization" &&
+          editor("organization", { name: value.name })}
+        {page === "Branches" && (
+          <>
+            <h3>New branch</h3>
+            {editor("branch", { name: "", address: "" })}
+          </>
+        )}
+        {page !== "Organization" && (
+          <label>
+            Find a branch
+            <input
+              type="search"
+              placeholder="Name or address"
+              value={search}
+              onChange={(e) => filter(e.target.value)}
+            />
+          </label>
+        )}
+        {page !== "Organization" && !branches.length && (
+          <p role="status">No branches found.</p>
+        )}
+      </section>
+      {page !== "Organization" &&
+        branches.map((b) => (
+          <section className="panel stack" key={b.id}>
+            <h2>{b.name}</h2>
+            {page === "Branches" ? (
+              editor("branch", { name: b.name, address: b.address }, b.id)
+            ) : (
+              <p>{b.address}</p>
+            )}{" "}
+            {page === "Services & hours" && (
+              <>
+                <h3>Services</h3>
+                {b.branchServices.map((s) =>
+                  editor(
+                    "offer",
+                    {
+                      name: s.service.name,
+                      price: Number(s.price),
+                      durationMinutes: s.durationMinutes,
+                    },
+                    s.id,
+                    b.id,
+                  ),
+                )}
+                {editor(
+                  "offer",
+                  { name: "", price: 0, durationMinutes: 30 },
+                  undefined,
+                  b.id,
+                )}
+                <h3>Opening hours</h3>
+                {b.operatingHours.map((h) =>
+                  editor(
+                    "hours",
+                    {
+                      weekday: h.weekday,
+                      opensAt: h.opensAt,
+                      closesAt: h.closesAt,
+                    },
+                    h.id,
+                    b.id,
+                  ),
+                )}
+                {editor(
+                  "hours",
+                  { weekday: "MONDAY", opensAt: "09:00", closesAt: "17:00" },
+                  undefined,
+                  b.id,
+                )}
+              </>
+            )}
+            {page === "Users & staff" && (
+              <>
+                <h3>Staff</h3>
+                <p>Assign an existing account to this branch by email.</p>
+                {b.staffAssignments.map((a) => (
+                  <div key={a.id} className="between">
+                    {a.user.email}
+                    <button
+                      className="quiet"
+                      onClick={() =>
+                        confirm("Remove this staff assignment?") &&
+                        act(path, {
+                          kind: "remove",
+                          target: "staff",
+                          branchId: b.id,
+                          id: a.id,
+                        })
+                      }
+                    >
+                      Unassign
+                    </button>
+                  </div>
+                ))}
+                {editor("staff", { email: "" }, undefined, b.id)}
+              </>
+            )}
+          </section>
+        ))}
     </div>
   );
 }
