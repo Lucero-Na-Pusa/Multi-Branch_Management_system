@@ -1,0 +1,234 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+// -------------------------
+// ENUMS
+// -------------------------
+
+enum OrganizationRole {
+  ADMIN
+  STAFF
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum QueueStatus {
+  WAITING
+  SERVING
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+// -------------------------
+// USERS
+// -------------------------
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships     OrganizationMembership[]
+  staffAssignments BranchStaffAssignment[]
+  bookings        Booking[]    @relation("CustomerBookings")
+  queueEntries    QueueEntry[] @relation("QueueCustomer")
+}
+
+// -------------------------
+// ORGANIZATIONS
+// -------------------------
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  memberships OrganizationMembership[]
+  branches    Branch[]
+  services    Service[]
+}
+
+model OrganizationMembership {
+  id             String           @id @default(uuid())
+  organizationId String
+  userId         String
+  role           OrganizationRole
+  createdAt      DateTime         @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+// -------------------------
+// BRANCHES
+// -------------------------
+
+model Branch {
+  id               String   @id @default(uuid())
+  organizationId   String
+  name             String
+  address          String
+  contactNumber    String?
+  nextQueueNumber  Int      @default(1)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  staffAssignments BranchStaffAssignment[]
+  operatingHours   BranchOperatingHour[]
+  branchServices   BranchService[]
+  queueEntries     QueueEntry[]
+
+  @@index([organizationId])
+}
+
+model BranchStaffAssignment {
+  id        String   @id @default(uuid())
+  branchId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, userId])
+  @@index([userId])
+}
+
+// -------------------------
+// BRANCH OPERATING HOURS
+// -------------------------
+
+model BranchOperatingHour {
+  id        String  @id @default(uuid())
+  branchId  String
+  weekday   Weekday
+  opensAt   String  // 24-hour format: "09:00"
+  closesAt  String  // 24-hour format: "17:00"
+
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  // Allows multiple operating periods on the same day.
+  // Example: 09:00-12:00 and 13:00-18:00.
+  @@unique([branchId, weekday, opensAt])
+  @@index([branchId, weekday])
+}
+
+// -------------------------
+// SERVICES
+// -------------------------
+
+model Service {
+  id             String   @id @default(uuid())
+  organizationId String
+  name           String
+  description    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branchServices BranchService[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model BranchService {
+  id              String   @id @default(uuid())
+  branchId        String
+  serviceId       String
+  price           Decimal  @db.Decimal(10, 2)
+  durationMinutes Int
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  service  Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+  queueEntries QueueEntry[]
+
+  @@unique([branchId, serviceId])
+  @@index([serviceId])
+}
+
+// -------------------------
+// BOOKINGS
+// -------------------------
+
+model Booking {
+  id              String        @id @default(uuid())
+  customerId      String
+  branchServiceId String
+  scheduledAt     DateTime
+  status          BookingStatus @default(PENDING)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  customer      User         @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  branchService BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Restrict)
+  queueEntry    QueueEntry?
+
+  @@index([customerId])
+  @@index([branchServiceId, scheduledAt])
+  @@index([status])
+}
+
+// -------------------------
+// QUEUE MANAGEMENT
+// -------------------------
+
+model QueueEntry {
+  id              String      @id @default(uuid())
+  branchId        String
+  branchServiceId String
+  bookingId       String?     @unique
+  customerId      String?
+  queueNumber     Int
+  walkInName      String?
+  walkInContact   String?
+  status          QueueStatus @default(WAITING)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  branch        Branch        @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  branchService BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Restrict)
+  booking       Booking?      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer      User?         @relation("QueueCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+
+  // Queue numbers are unique within a branch and never reused.
+  @@unique([branchId, queueNumber])
+  @@index([branchId, status])
+  @@index([branchId, createdAt])
+}
