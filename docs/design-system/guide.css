@@ -1,0 +1,298 @@
+/* Layout dimensions for this guide only. */
+:root {
+  --guide-bar-height: 4.75rem;
+  --guide-wordmark: 2rem;
+  --guide-swatch: 4.75rem;
+  --guide-illustration: 14.5rem;
+}
+* { margin: 0; box-sizing: border-box; }
+svg[hidden] { display: none; }
+body { background: var(--surface-page); color: var(--text); font: var(--type-body); }
+svg:not([hidden]) {
+  width: var(--icon-default);
+  height: var(--icon-default);
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button, select, a, label { cursor: pointer; }
+button, select { font: var(--type-label); color: inherit; border: none; background: none; }
+:focus-visible, fieldset label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+small, figcaption { font: var(--type-caption); color: var(--text-muted); }
+.container { width: min(var(--content-max), 100% - 2 * var(--page-inset)); margin-inline: auto; }
+.bar, .brand, a, fieldset, label, .page-title, .schedule, .details p, .badge,
+section h2, .status-row, .status-row > div, .scale > div, .breakpoints p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+header { background: var(--surface-panel); border-bottom: 1px solid var(--border); }
+.bar { min-height: var(--guide-bar-height); gap: var(--space-6); }
+.brand {
+  margin-right: auto;
+  color: var(--action);
+  font: var(--type-display);
+  font-size: var(--guide-wordmark);
+  font-weight: 850;
+  letter-spacing: -.06em;
+  gap: var(--space-1);
+}
+.brand img { width: var(--guide-wordmark); }
+.brand span {
+  border-left: 1px solid var(--border);
+  color: var(--text-muted);
+  font: var(--type-label);
+  letter-spacing: normal;
+  margin-left: var(--space-4);
+  padding-left: var(--space-5);
+}
+a { color: var(--text-muted); gap: var(--space-1); font: var(--type-label); text-decoration: none; }
+a:hover { text-decoration: underline; color: var(--action); }
+fieldset {
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  border-radius: var(--radius-control);
+  gap: 0;
+  padding: var(--space-1);
+}
+fieldset label {
+  position: relative;
+  font: var(--type-label);
+  color: var(--text-muted);
+  padding-inline: var(--space-3);
+  min-height: var(--control-height);
+  justify-content: center;
+  border-radius: var(--radius-small);
+}
+fieldset input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+fieldset label:has(:checked) {
+  color: var(--text);
+  background: var(--surface-panel);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--ink) 15%, transparent);
+}
+fieldset label:hover, .bar label:has(:checked) svg { color: var(--action); }
+.bar svg, .badge svg, .picker svg, .swatches svg { width: var(--icon-small); height: var(--icon-small); }
+.page-title { margin: var(--space-8) auto var(--space-6); justify-content: space-between; }
+h1 { font: var(--type-display); letter-spacing: var(--tracking-display); }
+.picker { font: var(--type-label); gap: var(--space-3); color: var(--text-muted); position: relative; }
+select {
+  appearance: none;
+  background: var(--surface-panel);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border);
+  min-height: var(--target-min);
+  color: var(--text);
+  padding: 0 var(--space-10) 0 var(--space-4);
+}
+select:hover { border-color: var(--action); }
+.picker svg { position: absolute; right: var(--space-3); pointer-events: none; }
+
+/* A single read-only specimen for checking the system against a booking. */
+.ticket {
+  display: grid;
+  grid-template-columns: minmax(max-content, 39%) 1fr 26%;
+  align-items: center;
+  color: var(--on-ticket);
+  background: var(--ticket);
+  border-radius: var(--radius-ticket);
+  overflow: hidden;
+}
+.details { padding: var(--space-8) 0 var(--space-8) var(--space-10); }
+.details h2 { margin-block: var(--space-4) var(--space-1); font: var(--type-display); letter-spacing: var(--tracking-display); }
+.details p { font: var(--type-label); }
+.details > p { color: var(--ticket-detail); font-weight: 500; }
+.schedule { margin-top: var(--space-6); gap: var(--space-5); }
+.schedule p + p { border-left: 1px solid var(--ticket-detail); padding-left: var(--space-5); }
+.details svg { stroke-width: 2; }
+.branch { justify-self: center; width: 100%; max-height: var(--guide-illustration); align-self: end; }
+.stub {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  position: relative;
+  align-self: stretch;
+  border-left: 2px dashed color-mix(in srgb, var(--on-ticket) 50%, transparent);
+  font: var(--type-label);
+}
+.stub::before, .stub::after {
+  content: "";
+  position: absolute;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  left: -1px;
+  top: 0;
+  background: var(--surface-page);
+  transform: translate(-50%, -50%);
+}
+.stub::after { top: 100%; }
+.stub span { letter-spacing: .12em; text-transform: uppercase; font: var(--type-overline); color: var(--ticket-detail); }
+.stub strong { font-size: clamp(3rem, 5.6vw, 4.5rem); letter-spacing: -.065em; font-weight: 800; line-height: 1.25; }
+.barcode {
+  height: var(--space-8);
+  margin-top: var(--space-3);
+  width: 100%;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 5px,
+    transparent 5px 7px, currentColor 7px 11px, transparent 11px 14px, currentColor 14px 15px,
+    transparent 15px 17px, currentColor 17px 20px, transparent 20px 21px, currentColor 21px 22px, transparent 22px 25px);
+}
+.badge {
+  display: inline-flex;
+  border-radius: var(--radius-pill);
+  padding: var(--badge-gap) var(--space-3);
+  gap: var(--badge-gap);
+  font: var(--type-caption);
+  font-weight: 700;
+}
+[data-status=booked] .badge { background: var(--highlight); color: var(--on-highlight); }
+.badge[data-status=booked] { background: var(--booked); color: var(--on-booked); }
+[data-status=done] .badge, .badge[data-status=done] { background: var(--done); color: var(--on-done); }
+[data-status=cancelled] .badge, .badge[data-status=cancelled] { background: var(--cancelled); color: var(--on-cancelled); }
+
+/* Foundation samples */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--grid-gap);
+  margin: var(--grid-gap) 0 var(--space-12);
+}
+section {
+  background: var(--surface-panel);
+  padding: var(--panel-inset);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+}
+section h2 {
+  gap: var(--space-3);
+  font: var(--type-heading);
+  letter-spacing: var(--tracking-heading);
+  margin-bottom: var(--space-6);
+}
+section h2 svg { color: var(--action); }
+section h2 small { margin-left: auto; letter-spacing: normal; }
+.swatches, .icons { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
+.swatches button { display: grid; gap: var(--space-1); padding: 0; text-align: left; }
+.swatches span {
+  display: grid;
+  place-items: center;
+  height: var(--guide-swatch);
+  border-radius: var(--radius-control);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent);
+  margin-bottom: var(--space-2);
+}
+.swatches svg { opacity: 0; color: var(--ink); }
+[data-color=ink] svg, [data-color=cobalt] svg { color: var(--white); }
+.swatches button:is(:hover, :focus-visible) svg { opacity: 1; }
+.feedback:not(:empty) {
+  position: fixed;
+  z-index: 1;
+  inset: auto 50% var(--space-5) auto;
+  transform: translateX(50%);
+  background: var(--text);
+  color: var(--surface-panel);
+  font: var(--type-label);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-control);
+}
+.status-row {
+  justify-content: space-between;
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-6);
+}
+.status-row, .status-row > div { flex-wrap: wrap; }
+h3 { font: var(--type-label); }
+.scale { display: grid; gap: var(--space-3); }
+.scale > div, .breakpoints p { justify-content: space-between; flex-wrap: wrap; }
+.display { font: var(--type-display); letter-spacing: var(--tracking-display); }
+.title { font: var(--type-title); letter-spacing: var(--tracking-heading); }
+.heading { font: var(--type-heading); letter-spacing: var(--tracking-heading); }
+.label { font: var(--type-label); }
+.caption { font: var(--type-caption); }
+.icons { row-gap: var(--space-5); }
+figure { display: grid; gap: var(--space-2); justify-items: center; }
+figcaption { text-transform: capitalize; }
+.spacing, .radii, .breakpoints div { display: flex; justify-content: space-between; }
+.spacing span, .radii span { font: var(--type-caption); text-align: center; }
+.spacing span::before {
+  display: block;
+  content: "";
+  margin-bottom: var(--space-2);
+  width: var(--measure, var(--space-1));
+  height: var(--space-8);
+  background: var(--action);
+}
+.radii { gap: var(--space-3); margin-top: var(--space-6); }
+.radii span { padding-block: var(--space-4); background: var(--booked); color: var(--on-booked); flex: 1; }
+.breakpoints { grid-column: 1 / -1; }
+.breakpoints div { gap: var(--space-4); flex-wrap: wrap; }
+.breakpoints p { padding: var(--space-4); background: var(--surface-subtle); flex: 1 1 14rem; font: var(--type-label); border-radius: var(--radius-control); }
+
+@media (max-width: 63.999rem) {
+  .details { padding-left: var(--space-6); }
+  .schedule { gap: var(--space-3); }
+  .schedule p + p { padding-left: var(--space-3); }
+  .branch { align-self: center; }
+  .swatches, .icons { gap: var(--space-2); row-gap: var(--space-4); }
+  .status-row { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+}
+@media (max-width: 54rem) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .ticket { grid-template-columns: minmax(0, 1fr) 32%; }
+  .branch { display: none; }
+  .brand span { display: none; }
+}
+@media (max-width: 39.999rem) {
+  :root {
+    --guide-bar-height: 4.25rem;
+    --guide-wordmark: 1.625rem;
+    --guide-swatch: 3.5rem;
+  }
+  .bar { gap: var(--space-2); }
+  .bar a { font: var(--type-caption); }
+  fieldset label { min-width: var(--target-min); padding: 0; }
+  fieldset span, .picker span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .page-title { margin: var(--space-5) 0 var(--space-4); }
+  h1, .details h2 { font: var(--type-title); }
+  select { padding-left: var(--space-3); padding-right: var(--space-8); }
+  .picker svg { right: var(--space-2); }
+  .ticket { grid-template-columns: 1fr; border-radius: var(--radius-panel); }
+  .details { grid-area: 1/1; padding: var(--space-5); }
+  .details p { font: var(--type-caption); }
+  .details h2 { margin-top: var(--space-3); }
+  .details svg { width: var(--icon-small); height: var(--icon-small); }
+  .schedule { margin-top: var(--space-5); flex-wrap: wrap; gap: var(--space-2); }
+  .schedule p + p { padding-left: var(--space-2); }
+  .branch { display: block; grid-area: 1/1; width: 42%; justify-self: end; align-self: center; margin-bottom: var(--space-10); }
+  .stub {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    padding: var(--space-4) var(--space-5);
+    border-left: 0;
+    border-top: 2px dashed color-mix(in srgb, var(--on-ticket) 50%, transparent);
+  }
+  .stub::before, .stub::after { width: var(--space-5); height: var(--space-5); top: -1px; }
+  .stub::after { left: 100%; }
+  .stub strong { font: var(--type-display); }
+  .barcode { grid-area: 1/2/3; width: 75%; justify-self: end; margin: 0; }
+  section h2 { margin-bottom: var(--space-4); }
+  .swatches button, .swatches small, figcaption { font-size: clamp(.65rem, 3vw, .8125rem); }
+  .swatches span { border-radius: var(--radius-small); }
+  .status-row { margin-top: var(--space-4); padding-top: var(--space-4); }
+  .status-row .badge { padding-inline: var(--space-2); gap: var(--space-1); font: var(--type-overline); }
+  .spacing span::before { height: var(--measure, var(--space-1)); width: var(--space-3); margin-inline: auto; }
+  .spacing { align-items: end; }
+  .scale > div { row-gap: 0; }
+}
+@media (max-width: 23rem) {
+  .swatches, .icons { grid-template-columns: repeat(3, 1fr); }
+  .branch { width: 35%; }
+  .bar a svg { display: none; }
+  .details { padding-inline: var(--space-4); }
+  .schedule p { gap: var(--space-1); }
+}

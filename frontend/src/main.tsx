@@ -1,0 +1,147 @@
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  ArrowUpRight,
+  Boxes,
+  LayoutDashboard,
+  Moon,
+  Palette,
+  Sun,
+} from "lucide-react";
+import { Button, Toast, Navbar, DashboardLayout, Sidebar } from "./components";
+import { Foundations } from "./demo/Foundations";
+import { Components, groups } from "./demo/Components";
+import { Dashboard } from "./demo/Dashboard";
+import { CustomerApp, customerPage } from "./customer/CustomerApp";
+import mark from "../../docs/identity-v2/pila.svg";
+import "./styles/demo.css";
+import "./styles/customer.css";
+import "./styles/management.css";
+import "./styles/motion.css";
+
+const customer = document.body.dataset.app === "customer";
+const pages = [
+  { label: "Foundations", href: "#foundations", icon: <Palette /> },
+  { label: "Components", href: "#components", icon: <Boxes /> },
+  { label: "Dashboard preview", href: "#dashboard", icon: <LayoutDashboard /> },
+];
+function readTheme() {
+  try {
+    const saved = localStorage.getItem("pila-ui-theme");
+    if (saved === "dark" || saved === "light") return saved;
+  } catch {
+    /* Storage may be disabled for local files. */
+  }
+  return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+function App() {
+  const [theme, setTheme] = useState(readTheme);
+  const [route, setRoute] = useState(location.hash);
+  const [toast, setToast] = useState<{ message: string } | null>(null);
+  const group = groups.find((item) => item.href === route) ?? groups[0];
+  const page =
+    route === "#dashboard"
+      ? pages[2]
+      : groups.some((item) => item.href === route)
+        ? pages[1]
+        : pages[0];
+  const dark = theme === "dark";
+  const current = customerPage(route);
+  function toggleTheme() {
+    setTheme(dark ? "light" : "dark");
+  }
+  function notify(message: string) {
+    setToast({ message });
+  }
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("pila-ui-theme", theme);
+    } catch {
+      /* Session-only theme. */
+    }
+  }, [theme]);
+  useEffect(() => {
+    function navigate() {
+      setRoute(location.hash);
+      setToast(null);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    document.title = customer
+      ? current.label + " · Pila"
+      : page.label + " · Pila Design System";
+  }, [page, current]);
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(null), 3600);
+    return () => clearTimeout(id);
+  }, [toast]);
+  const header = (
+    <Navbar
+      label="Design system"
+      items={pages}
+      active={page.href}
+      brand={
+        <a href="#foundations" className="brand">
+          <img src={mark + (dark ? "#reverse" : "")} alt="" />
+          Pila
+        </a>
+      }
+      tools={
+        <>
+          <a className="brand-guide" href="../docs/identity-v2/index.html">
+            Brand guide <ArrowUpRight />
+          </a>
+          <Button
+            variant="secondary"
+            aria-label={"Switch to " + (dark ? "light" : "dark") + " mode"}
+            onClick={toggleTheme}
+          >
+            {dark ? <Sun /> : <Moon />}
+          </Button>
+        </>
+      }
+    />
+  );
+  return (
+    <>
+      {customer ? (
+        <CustomerApp
+          page={current}
+          dark={dark}
+          toggleTheme={toggleTheme}
+          notify={notify}
+        />
+      ) : (
+        <DashboardLayout
+          header={header}
+          sidebar={
+            page === pages[1] && (
+              <Sidebar
+                label="Component groups"
+                items={groups}
+                active={group.href}
+              />
+            )
+          }
+        >
+          {page === pages[1] ? (
+            <Components key={group.href} group={group} notify={notify} />
+          ) : page === pages[2] ? (
+            <Dashboard notify={notify} />
+          ) : (
+            <Foundations notify={notify} />
+          )}
+        </DashboardLayout>
+      )}
+      {toast && (
+        <Toast message={toast.message} onDismiss={() => setToast(null)} />
+      )}
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

@@ -1,0 +1,274 @@
+.modal:has(.booking-flow) {
+  width: min(36rem, 100% - 1.5rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border-radius: var(--radius-ticket);
+}
+.modal h2[tabindex]:focus {
+  outline: none;
+}
+.modal:has(.booking-flow) .modal-body {
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--inset);
+}
+.booking-flow,
+.flow-form,
+.flow-summary,
+.flow-branch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.flow-progress {
+  display: flex;
+  list-style: none;
+  gap: var(--space-3);
+  padding: 0;
+}
+.flow-progress li {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font: var(--caption);
+  font-weight: 650;
+  border-bottom: 3px solid var(--border);
+  padding-bottom: var(--space-3);
+}
+.flow-progress li[aria-current],
+.flow-progress li.passed {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.flow-progress span {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--muted-surface);
+}
+.flow-progress [aria-current] span {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.flow-progress .passed span {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.flow-progress .lucide {
+  width: 1rem;
+  height: 1rem;
+}
+.flow-branch {
+  gap: var(--space-2);
+  padding: var(--space-4);
+  background: var(--muted-surface);
+  border-radius: var(--radius-control);
+}
+.flow-branch > * {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.flow-branch button {
+  font: var(--label);
+  font-weight: 750;
+  color: var(--primary);
+  justify-self: start;
+  padding: 0;
+  min-height: 1.75rem;
+}
+.flow-branch button:hover {
+  text-decoration: underline;
+}
+.flow-branch span {
+  font: var(--caption);
+  color: var(--muted);
+}
+.flow-branch .lucide {
+  --icon: 1rem;
+}
+.flow-fields {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: var(--space-3);
+}
+.flow-fields .control :is(select, input) {
+  font-size: 0.94rem;
+}
+.flow-form .slots > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.flow-form .slots span {
+  font-size: 0.875rem;
+}
+.flow-summary {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--muted-surface);
+}
+.flow-summary > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--label);
+  overflow-wrap: anywhere;
+}
+.flow-summary .row {
+  padding-bottom: var(--space-4);
+  border-bottom: 1px dashed var(--line);
+  flex-wrap: nowrap;
+}
+.flow-summary small {
+  display: block;
+  margin-top: 0.2rem;
+}
+.flow-summary .lucide {
+  color: var(--primary);
+}
+.flow-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+}
+.flow-actions button,
+.flow-form > .btn {
+  min-height: 3rem;
+  border-radius: var(--radius-round);
+}
+.receipt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+  background: var(--poster);
+  color: var(--on-poster);
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-panel);
+}
+.receipt::before,
+.receipt::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.625rem);
+  width: 1.25rem;
+  height: 1.25rem;
+  background: var(--surface);
+  border-radius: 50%;
+}
+.receipt::before {
+  left: -0.625rem;
+}
+.receipt::after {
+  right: -0.625rem;
+}
+.receipt span {
+  font: var(--caption);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.receipt strong {
+  display: block;
+  font: var(--display);
+  color: var(--accent);
+  letter-spacing: -0.05em;
+  margin-top: var(--space-1);
+}
+.receipt svg {
+  display: block;
+  width: 36%;
+  max-height: 8.5rem;
+}
+.days .multiple {
+  text-decoration: underline double;
+  text-underline-offset: 2px;
+}
+.more-bookings h2 {
+  font-size: 1.2rem;
+}
+.row-ticket {
+  font: var(--label);
+  color: var(--primary);
+}
+.modal .past-row {
+  grid-template-columns: 1fr auto;
+  padding: var(--space-4);
+  gap: var(--space-2);
+}
+.modal .past-row .org-mark,
+.modal .past-row > .lucide {
+  display: none;
+}
+.modal .past-date {
+  grid-column: 1/-1;
+}
+.modal .row-ticket {
+  grid-area: 1/2;
+}
+@media (max-width: 48rem) {
+  .row-ticket {
+    grid-area: 1/3;
+  }
+}
+@media (max-width: 35rem) {
+  .flow-fields {
+    grid-template-columns: 1fr;
+  }
+  .flow-progress {
+    gap: var(--space-2);
+  }
+  .flow-progress li {
+    font-size: 0.75rem;
+    gap: 0.3rem;
+  }
+  .flow-progress span {
+    height: 1.25rem;
+    width: 1.25rem;
+  }
+  .receipt strong {
+    font-size: clamp(1.45rem, 7.5vw, 2rem);
+  }
+  .receipt span {
+    font-size: 0.65rem;
+  }
+  .receipt {
+    padding-inline: var(--space-5);
+  }
+  .flow-summary {
+    padding: var(--space-4);
+  }
+  .flow-actions {
+    gap: var(--space-2);
+  }
+  .flow-actions button {
+    padding-inline: var(--space-3);
+    font-size: 0.875rem;
+  }
+  .flow-form .slots span {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 24rem) {
+  .flow-form .slots > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flow-actions {
+    grid-template-columns: 1fr;
+  }
+  .flow-progress li {
+    font-size: 0.68rem;
+  }
+  .flow-progress {
+    gap: var(--space-1);
+  }
+  .modal:has(.booking-flow) .modal-body {
+    padding: var(--space-4);
+  }
+  .modal:has(.booking-flow) h2 {
+    font-size: 1.1rem;
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pila · Compare identities</title>
+  <style>
+    @font-face { font-family: "DM Sans"; src: url(../identity/dm-sans.woff2); }
+    * { box-sizing: border-box; margin: 0; }
+    body { background: white; font-family: "DM Sans", sans-serif; }
+    main { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; margin: auto; padding: 2vw; max-width: 2200px; }
+    section { min-width: 0; }
+    a { display: flex; align-items: center; justify-content: space-between; gap: .75rem; color: #101a35;
+        padding-block: 1rem; text-decoration: none; font-weight: 650; letter-spacing: -.035em; font-size: clamp(17px,1.8vw,32px); }
+    span { font-size: .75em; font-weight: 500; }
+    a:hover { text-decoration: underline; }
+    .board { width: 100%; aspect-ratio: 1200/980; overflow: hidden; }
+    iframe { width: 1200px; height: 980px; transform-origin: top left; border: 0; pointer-events: none; }
+    @media (max-width: 800px) {
+      main { grid-template-columns: 1fr; padding: 4vw; }
+      section:first-child .board { aspect-ratio: 1200/800; }
+    }
+  </style>
+</head>
+<body>
+  <main aria-label="Pila brand comparison">
+    <section>
+      <a href="../identity/index.html">V1 · Cobalt &amp; lime <span>Open V1 ↗</span></a>
+      <div class="board"><iframe tabindex="-1" title="Original Pila identity" src="../identity/index.html"></iframe></div>
+    </section>
+    <section>
+      <a href="index.html">V2 · Plum &amp; lime <span>Open V2 ↗</span></a>
+      <div class="board"><iframe tabindex="-1" title="New Pila concept" src="index.html#embedded"></iframe></div>
+    </section>
+  </main>
+  <script>
+    // Scale each board from a desktop viewport to compare the same layout at any width.
+    const observer = new ResizeObserver(entries => {
+      for (const {target, contentRect} of entries) {
+        target.firstElementChild.style.transform = 'scale(' + contentRect.width / 1200 + ')';
+      }
+    });
+    document.querySelectorAll('.board').forEach(board => observer.observe(board));
+  </script>
+</body>
+</html>
