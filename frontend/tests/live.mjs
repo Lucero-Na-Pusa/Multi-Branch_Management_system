@@ -88,9 +88,34 @@ export async function verifyLive(browser, origin, db) {
   const form = section.locator("form").last();
   await form.getByLabel("Name").fill("Annex test");
   await form.getByLabel("Address").fill("Garden Street");
+  await admin.route(
+    "**/api/live/admin/*",
+    (route) => {
+      assert.equal(route.request().method(), "POST");
+      return route.fulfill({
+        status: 503,
+        json: { error: "Temporary outage. Try again." },
+      });
+    },
+    { times: 1 },
+  );
+  await button(form, "Add branch").click();
+  const alert = admin
+    .getByRole("alert")
+    .filter({ hasText: "Temporary outage" });
+  await alert.waitFor();
+  assert.equal(await form.getByLabel("Name").inputValue(), "Annex test");
+  assert.equal(await form.getByLabel("Address").inputValue(), "Garden Street");
+  await capture(admin, "preserved-draft");
   await button(form, "Add branch").click();
   const record = admin.locator("section").filter({ hasText: "Annex test" });
   await record.waitFor();
+  await alert.waitFor({ state: "detached" });
+  assert.equal(await form.getByLabel("Name").inputValue(), "");
+  assert.equal(await form.getByLabel("Address").inputValue(), "");
+  console.log(
+    "Admin draft survived HTTP 503 and cleared after successful retry",
+  );
   await admin.reload();
   await button(admin, "Administration").click();
   await record.getByLabel("Address").fill("Updated address");

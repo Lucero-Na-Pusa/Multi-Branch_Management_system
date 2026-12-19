@@ -98,13 +98,16 @@ function App() {
         select("Appointments");
         setAuth((a) => a + 1);
       }
+      refresh((v) => v + 1);
       return true;
     } catch (e) {
+      // Reloading admin data unmounts the form and discards unsaved edits.
+      // Other workspaces still need fresh availability after conflicts.
+      if (!path.startsWith("/admin/")) refresh((v) => v + 1);
       setError(e instanceof Error ? e.message : "Please retry.");
       return false;
     } finally {
       setBusy(false);
-      refresh((v) => v + 1);
     }
   };
   const admins = user?.memberships.filter((m) => m.role === "ADMIN") ?? [];
