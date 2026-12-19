@@ -3,17 +3,21 @@
 .env.*
 !.env.example
 
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Generated Prisma Client
+backend/generated/
+
 # Operating system files
 .DS_Store
 Thumbs.db
 Desktop.ini
 
-# Temporary files
-*.tmp
-*.temp
-*.log
-
-# Editor and IDE temporary files
+# Editor temporary files
 *.swp
 *.swo
 *~
