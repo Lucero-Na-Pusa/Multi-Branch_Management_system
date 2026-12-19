@@ -9,6 +9,7 @@ flowchart LR
   Express -->|listBranches| Prisma
   Prisma -->|pg adapter| PostgreSQL
   Express -->|validated JSON| Browser
+  Live["React · /app"] -->|/api/live| Express
   Preview["File previews"] -->|sample tickets| Storage["Browser storage"]
 ```
 
@@ -16,7 +17,7 @@ Express serves the React bundle and API from one origin. The browser requests th
 
 The [query](../backend/src/directory.ts) selects public fields and discards inactive or cross-organization offerings. The [validator](../backend/src/directoryContract.ts) runs on both sides. The [OpenAPI contract](openapi.yaml) disallows extra response fields. A database connectivity check can succeed before migration. Use the directory endpoint to check that records are readable.
 
-The file previews operate independently. There is no session service, live booking, queue mutation or administrative access through this API. The demo seed is a separate command with write access. Use a separate read-only database role for serving the directory and keep credentials out of frontend assets.
+The [live app](live-review.md) uses the same Express process with authenticated write access. The public directory remains read-only. The file previews use browser storage independently. Keep database credentials out of frontend assets.
 
 ## Entity relationships
 
@@ -24,6 +25,7 @@ The [Prisma schema](../backend/prisma/schema.prisma) defines these relationships
 
 ```mermaid
 erDiagram
+  User ||--o{ Session : authenticates
   User ||--o{ OrganizationMembership : holds
   Organization ||--o{ OrganizationMembership : grants
   Organization ||--o{ Branch : operates

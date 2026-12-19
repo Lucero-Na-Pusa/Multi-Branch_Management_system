@@ -60,7 +60,8 @@ export const ModelName = {
   Service: 'Service',
   BranchService: 'BranchService',
   Booking: 'Booking',
-  QueueEntry: 'QueueEntry'
+  QueueEntry: 'QueueEntry',
+  Session: 'Session'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -203,6 +204,15 @@ export const QueueEntryScalarFieldEnum = {
 } as const
 
 export type QueueEntryScalarFieldEnum = (typeof QueueEntryScalarFieldEnum)[keyof typeof QueueEntryScalarFieldEnum]
+
+
+export const SessionScalarFieldEnum = {
+  digest: 'digest',
+  userId: 'userId',
+  expiresAt: 'expiresAt'
+} as const
+
+export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
 
 
 export const SortOrder = {

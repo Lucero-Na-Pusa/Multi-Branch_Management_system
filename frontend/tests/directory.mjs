@@ -1,3 +1,4 @@
+import { verifyLive } from "./live.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -199,6 +200,7 @@ try {
   await page.reload();
   await page.getByText("East Annex").waitFor();
   assert.deepEqual(errors, []);
+  await verifyLive(browser, origin, db);
   console.log(
     "PostgreSQL, directory API, browser search, details, refresh and recovery passed",
   );

@@ -1,0 +1,88 @@
+.portal {
+  max-width: 1100px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 48px);
+  gap: 32px;
+}
+.portal header a:first-child {
+  font: var(--title);
+  color: var(--brand);
+}
+.portal fieldset {
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.portal .panel {
+  background: white;
+  border: 1px solid var(--border);
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 24px;
+  min-width: 0;
+}
+.portal .signin {
+  margin: 6vh auto;
+  max-width: 460px;
+  border-top: 8px solid var(--brand);
+}
+.portal .columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px;
+  align-items: start;
+}
+.portal button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  background: var(--brand);
+  color: white;
+  font: var(--label);
+  border-radius: 12px;
+  padding: 10px 16px;
+}
+.portal button.quiet {
+  background: var(--lavender-50);
+  color: var(--brand);
+}
+.portal button:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.portal label {
+  display: grid;
+  gap: 6px;
+  font: var(--label);
+  flex: 1;
+  min-width: min(136px, 100%);
+}
+.portal input,
+.portal select {
+  width: 100%;
+  background: white;
+  border: 1px solid var(--control-border);
+  padding: 11px;
+  border-radius: 10px;
+  font: var(--body);
+}
+.portal form.row {
+  align-items: end;
+}
+.portal [role="alert"] {
+  position: sticky;
+  top: 8px;
+  color: var(--danger);
+  background: var(--cancelled);
+  padding: 12px;
+  border-radius: 10px;
+}
+.portal strong {
+  color: var(--brand);
+}
+@media (max-width: 740px) {
+  .portal .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

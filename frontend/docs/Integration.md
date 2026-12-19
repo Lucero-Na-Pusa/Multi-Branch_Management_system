@@ -31,7 +31,7 @@ Use a URL such as `postgresql://USER:PASSWORD@127.0.0.1:5432/pila_demo`. The see
 | staff@pila.example | Northstar Studio staff assigned to East Wing |
 | customer@pila.example | Completed portrait booking and linked queue entry |
 
-The demo password is `PilaDemo24`. Each row uses a random salt and Node scrypt defaults with a 64-byte key. These records support development only. There is no database login endpoint.
+The demo password is `PilaDemo24`. Each row uses a random salt and Node scrypt defaults with a 64-byte key. These records support development only. Sign in through [the live application](http://127.0.0.1:3000/app). See the [review guide](../../docs/live-review.md) for the proposed workflow.
 
 ## What the page reads
 
@@ -43,7 +43,7 @@ See the [Prisma query](../../backend/src/directory.ts), [browser response checks
 
 ## What still needs agreement
 
-The [schema](../../backend/prisma/schema.prisma) separates bookings from queue entries. The file-based demo still uses its own local tickets and statuses. Keep it separate until the following decisions are implemented and tested.
+The [schema](../../backend/prisma/schema.prisma) separates bookings from queue entries. The file-based demo still uses its own local tickets and statuses. The live branch implements provisional rules for review. Confirm these decisions before sharing a database.
 
 | Area | Decision for the API | Verification |
 | --- | --- | --- |

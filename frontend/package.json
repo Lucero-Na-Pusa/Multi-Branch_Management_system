@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "format:check": "prettier --check src tests index.html customer.html directory.html",
+    "format:check": "prettier --check src tests index.html customer.html directory.html live.html",
     "test:directory": "npm run build && npm --prefix ../backend run build && node tests/directory.mjs",
-    "build": "npm run typecheck && esbuild src/main.tsx --bundle --minify --legal-comments=linked --loader:.woff2=file --loader:.svg=dataurl --outdir=dist --entry-names=app",
+    "build": "npm run typecheck && esbuild app=src/main.tsx live=src/live.tsx --bundle --minify --legal-comments=linked --loader:.woff2=file --loader:.svg=dataurl --outdir=dist",
     "typecheck": "tsc --noEmit",
     "test": "npm run build && node tests/preview.mjs && node tests/customer.mjs && node tests/management.mjs && node tests/staff.mjs"
   },

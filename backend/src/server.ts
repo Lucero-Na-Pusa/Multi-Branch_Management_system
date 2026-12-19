@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import prisma from "./config/database.js";
 import { listBranches } from "./directory.js";
 import { isDirectory } from "./directoryContract.js";
+import { live } from "./live.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 3000);
@@ -14,6 +15,8 @@ app.use("/api", (_req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
 });
+app.use("/api/live", live);
+app.get("/app", (_req, res) => res.sendFile(resolve(frontend, "live.html")));
 app.all("/api/directory", (req, res, next) => {
   if (!["GET", "HEAD"].includes(req.method)) {
     res

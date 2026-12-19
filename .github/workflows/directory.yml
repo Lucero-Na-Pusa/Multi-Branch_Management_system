@@ -54,5 +54,6 @@ jobs:
             backend/prisma/migrations/
             backend/prisma7.config.ts
             frontend/directory.html
+            frontend/live.html
             frontend/dist/
             docs/openapi.yaml
