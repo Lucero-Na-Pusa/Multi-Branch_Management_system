@@ -1,7 +1,12 @@
 openapi: 3.0.3
 info:
-  title: Pila read-only API
-  version: 1.0.0
+  title: Pila directory and live API
+  version: 1.1.0
+  description: |
+    Live writes require JSON and X-Pila set to 1. Send {} for actions without fields.
+    The five authentication routes share a limit of ten requests per minute per IP.
+    Other live routes require a session. Queue access requires STAFF membership and
+    a branch assignment. Administration requires ADMIN membership in the named organization.
 paths:
   /:
     get:
@@ -71,7 +76,946 @@ paths:
         '200': { description: Available }
         '400': { description: Unexpected parameters or body }
         '503': { description: Directory unavailable }
+  /api/live/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register or resend verification with matching credentials
+      description: Verify within 24 hours. Registration does not start a session.
+      responses:
+        '202':
+          description: Verification pending
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - email
+                - password
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  $ref: '#/components/schemas/Password'
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/login:
+    post:
+      tags:
+        - Authentication
+      summary: Sign in with a verified account
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+          headers:
+            Set-Cookie:
+              description: >-
+                Eight-hour HttpOnly pila cookie scoped to /api/live. SameSite=Strict, Secure in
+                production.
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  $ref: '#/components/schemas/Password'
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/verify-email:
+    post:
+      tags:
+        - Authentication
+      summary: Consume an email verification token
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - token
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/forgot-password:
+    post:
+      tags:
+        - Authentication
+      summary: Request a reset link
+      description: The response is the same for unknown accounts and delivery failures.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/reset-password:
+    post:
+      tags:
+        - Authentication
+      summary: Use a 30-minute reset token and revoke sessions
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '429':
+          $ref: '#/components/responses/Error429'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - token
+                - password
+              properties:
+                token:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                password:
+                  $ref: '#/components/schemas/Password'
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/logout:
+    post:
+      tags:
+        - Account
+      summary: End the current session and clear its cookie
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              example: {}
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/me:
+    get:
+      tags:
+        - Account
+      summary: Read identity, organization roles and branch assignments
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/live/profile:
+    get:
+      tags:
+        - Account
+      summary: Read contact details and notification preferences
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+    patch:
+      tags:
+        - Account
+      summary: Update name and phone
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - phone
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                phone:
+                  type: string
+                  minLength: 0
+                  maxLength: 20
+                  description: >-
+                    Empty to clear, otherwise at least seven digits. Allows spaces, parentheses,
+                    hyphens and a leading plus.
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/profile/preferences:
+    patch:
+      tags:
+        - Account
+      summary: Change one or more notification preferences
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                bookingConfirmations:
+                  type: boolean
+                queueReminders:
+                  type: boolean
+                branchAlerts:
+                  type: boolean
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/profile/password:
+    patch:
+      tags:
+        - Account
+      summary: Change to a different password and revoke all sessions
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgement'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '500':
+          $ref: '#/components/responses/Error500'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - currentPassword
+                - newPassword
+              properties:
+                currentPassword:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                newPassword:
+                  $ref: '#/components/schemas/Password'
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/notices:
+    get:
+      tags:
+        - Account
+      summary: Read up to 50 personal notices, newest first
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+                maxItems: 50
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/live/notices/read:
+    post:
+      tags:
+        - Account
+      summary: Mark the selected personal notices as read
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - ids
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 50
+      parameters:
+        - $ref: '#/components/parameters/Write'
+  /api/live/slots:
+    get:
+      tags:
+        - Appointments
+      summary: Find available UTC start times for a Manila date
+      description: >-
+        Use the branchServiceId from the directory. Closed dates and dates outside the 90-day window
+        return an empty array.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date-time
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+        - in: query
+          name: branchServiceId
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+          required: true
+        - in: query
+          name: date
+          schema:
+            type: string
+            format: date
+          required: true
+  /api/live/bookings:
+    post:
+      tags:
+        - Appointments
+      summary: Reserve a slot after checking availability again
+      security:
+        - session: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - branchServiceId
+                - scheduledAt
+              properties:
+                branchServiceId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                scheduledAt:
+                  type: string
+                  format: date-time
+                  pattern: Z$
+                  description: UTC timestamp returned by slots.
+      parameters:
+        - $ref: '#/components/parameters/Write'
+    get:
+      tags:
+        - Appointments
+      summary: Read your visits and deadlines, latest scheduled first
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Visit'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+  /api/live/bookings/{id}/{action}:
+    post:
+      tags:
+        - Appointments
+      summary: Cancel before the deadline or check in on the visit date
+      description: Check-in creates a waiting ticket. Cancellation also cancels any waiting ticket.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              example: {}
+      parameters:
+        - $ref: '#/components/parameters/Write'
+        - name: id
+          in: path
+          required: true
+          description: Booking ID
+          schema:
+            type: string
+        - name: action
+          in: path
+          required: true
+          description: Booking action
+          schema:
+            type: string
+            enum:
+              - cancel
+              - check-in
+  /api/live/queue/{id}:
+    get:
+      tags:
+        - Staff queue
+      summary: List waiting, serving and today’s skipped tickets in number order
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Ticket'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Branch ID
+          schema:
+            type: string
+    post:
+      tags:
+        - Staff queue
+      summary: Change a ticket and its linked booking
+      description: >-
+        Serve, skip or cancel a waiting ticket. Complete only the serving ticket. RECALL returns a
+        skipped ticket created today to WAITING.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Success'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - entryId
+                - status
+              properties:
+                entryId:
+                  type: string
+                status:
+                  type: string
+                  enum:
+                    - SERVING
+                    - COMPLETED
+                    - SKIPPED
+                    - CANCELLED
+                    - RECALL
+      parameters:
+        - $ref: '#/components/parameters/Write'
+        - name: id
+          in: path
+          required: true
+          description: Branch ID
+          schema:
+            type: string
+  /api/live/queue/{id}/walk-ins:
+    post:
+      tags:
+        - Staff queue
+      summary: Issue a waiting ticket without a booking
+      security:
+        - session: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WalkIn'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - branchServiceId
+                - name
+              properties:
+                branchServiceId:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                contact:
+                  type: string
+                  minLength: 0
+                  maxLength: 30
+      parameters:
+        - $ref: '#/components/parameters/Write'
+        - name: id
+          in: path
+          required: true
+          description: Branch ID
+          schema:
+            type: string
+  /api/live/admin/{org}:
+    get:
+      tags:
+        - Administration
+      summary: Read members, branches, policies, services, hours and assignments
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Administration'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+        - name: org
+          in: path
+          required: true
+          description: Organization ID
+          schema:
+            type: string
+    post:
+      tags:
+        - Administration
+      summary: Apply one organization or branch change
+      description: >-
+        Choose a kind. Omit id to create a branch, offer or hours period. Members and staff must be
+        verified. Closing a date requires resolving active bookings first.
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminResult'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '409':
+          $ref: '#/components/responses/Error409'
+        '503':
+          $ref: '#/components/responses/Error503'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChange'
+      parameters:
+        - $ref: '#/components/parameters/Write'
+        - name: org
+          in: path
+          required: true
+          description: Organization ID
+          schema:
+            type: string
+  /api/live/admin/{org}/analytics:
+    get:
+      tags:
+        - Administration
+      summary: Read all-time status counts, branch totals and service rankings
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analytics'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+      parameters:
+        - name: org
+          in: path
+          required: true
+          description: Organization ID
+          schema:
+            type: string
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: pila
+  parameters:
+    Write:
+      in: header
+      name: X-Pila
+      required: true
+      schema:
+        type: string
+        enum:
+          - '1'
+  responses:
+    Error400:
+      description: Invalid fields, invalid or expired link, malformed JSON or body over 12 KB
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error401:
+      description: Invalid credentials or missing or expired session
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error403:
+      description: Missing JSON or X-Pila header, unverified login or disabled demo account
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error404:
+      description: Record unavailable to this account
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error409:
+      description: Conflicting record, deadline, availability or state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error429:
+      description: Authentication request limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error500:
+      description: Password credentials unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
+    Error503:
+      description: Service or required delivery unavailable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/LiveError'
   schemas:
     Text:
       type: string
@@ -124,3 +1068,902 @@ components:
               branchServiceId: { $ref: '#/components/schemas/Text' }
               name: { $ref: '#/components/schemas/Text' }
               durationMinutes: { type: integer, minimum: 1 }
+    LiveError:
+      type: object
+      additionalProperties: false
+      required:
+        - error
+      properties:
+        error:
+          type: string
+    Success:
+      type: object
+      additionalProperties: false
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - true
+    Acknowledgement:
+      type: object
+      additionalProperties: false
+      required:
+        - ok
+        - message
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - true
+        message:
+          type: string
+    Password:
+      type: string
+      minLength: 8
+      maxLength: 128
+      format: password
+    Identity:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - memberships
+        - staffAssignments
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - role
+              - organization
+            properties:
+              role:
+                type: string
+                enum:
+                  - ADMIN
+                  - STAFF
+              organization:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+        staffAssignments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - branch
+            properties:
+              branch:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - name
+                  - organizationId
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  organizationId:
+                    type: string
+    Preferences:
+      type: object
+      additionalProperties: false
+      required:
+        - bookingConfirmations
+        - queueReminders
+        - branchAlerts
+      properties:
+        bookingConfirmations:
+          type: boolean
+        queueReminders:
+          type: boolean
+        branchAlerts:
+          type: boolean
+    Profile:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - email
+        - phone
+        - memberSince
+        - preferences
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        memberSince:
+          type: string
+          example: June 2026
+        preferences:
+          $ref: '#/components/schemas/Preferences'
+    Notice:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - title
+        - message
+        - createdAt
+        - readAt
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+    BookingStatus:
+      type: string
+      enum:
+        - PENDING
+        - CONFIRMED
+        - CANCELLED
+        - COMPLETED
+        - MISSED
+    QueueStatus:
+      type: string
+      enum:
+        - WAITING
+        - SERVING
+        - SKIPPED
+        - COMPLETED
+        - CANCELLED
+    Booking:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - customerId
+        - branchServiceId
+        - scheduledAt
+        - status
+        - notes
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        customerId:
+          type: string
+        branchServiceId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        notes:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Visit:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - branchServiceId
+        - scheduledAt
+        - status
+        - branchService
+        - cancelUntil
+        - checkInUntil
+        - queueEntry
+      properties:
+        id:
+          type: string
+        branchServiceId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        scheduledAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/BookingStatus'
+        branchService:
+          type: object
+          additionalProperties: false
+          required:
+            - branch
+            - service
+          properties:
+            branch:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+                - cancelMinutes
+                - graceMinutes
+              properties:
+                name:
+                  type: string
+                cancelMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 10080
+                graceMinutes:
+                  type: integer
+                  minimum: 0
+                  maximum: 1440
+            service:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+        cancelUntil:
+          type: string
+          format: date-time
+        checkInUntil:
+          type: string
+          format: date-time
+        queueEntry:
+          type: object
+          additionalProperties: false
+          required:
+            - branchId
+            - queueNumber
+            - status
+          properties:
+            branchId:
+              type: string
+            queueNumber:
+              type: integer
+              minimum: 1
+            status:
+              $ref: '#/components/schemas/QueueStatus'
+          nullable: true
+        ahead:
+          type: integer
+          minimum: 0
+          description: Only for waiting tickets. Counts serving and earlier waiting tickets.
+    Ticket:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - queueNumber
+        - walkInName
+        - walkInContact
+        - branchService
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/QueueStatus'
+        queueNumber:
+          type: integer
+          minimum: 1
+        walkInName:
+          type: string
+          nullable: true
+        walkInContact:
+          type: string
+          nullable: true
+        branchService:
+          type: object
+          additionalProperties: false
+          required:
+            - service
+          properties:
+            service:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+    WalkIn:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - branchId
+        - branchServiceId
+        - queueNumber
+        - walkInName
+        - walkInContact
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+        branchId:
+          type: string
+        branchServiceId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        queueNumber:
+          type: integer
+          minimum: 1
+        walkInName:
+          type: string
+          nullable: true
+        walkInContact:
+          type: string
+          nullable: true
+        status:
+          type: string
+          enum:
+            - WAITING
+        createdAt:
+          type: string
+          format: date-time
+    Administration:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - memberships
+        - branches
+      properties:
+        name:
+          type: string
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - role
+              - user
+            properties:
+              role:
+                type: string
+                enum:
+                  - ADMIN
+                  - STAFF
+              user:
+                type: object
+                additionalProperties: false
+                required:
+                  - name
+                  - email
+                properties:
+                  name:
+                    type: string
+                  email:
+                    type: string
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagedBranch'
+    ManagedBranch:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - address
+        - operatingHours
+        - closedDates
+        - cancelMinutes
+        - graceMinutes
+        - branchServices
+        - staffAssignments
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        operatingHours:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - branchId
+              - weekday
+              - opensAt
+              - closesAt
+            properties:
+              id:
+                type: string
+              branchId:
+                type: string
+              weekday:
+                type: string
+                enum:
+                  - MONDAY
+                  - TUESDAY
+                  - WEDNESDAY
+                  - THURSDAY
+                  - FRIDAY
+                  - SATURDAY
+                  - SUNDAY
+              opensAt:
+                $ref: '#/components/schemas/Time'
+              closesAt:
+                $ref: '#/components/schemas/Time'
+        closedDates:
+          type: array
+          items:
+            type: string
+            format: date
+        cancelMinutes:
+          type: integer
+          minimum: 0
+          maximum: 10080
+        graceMinutes:
+          type: integer
+          minimum: 0
+          maximum: 1440
+        branchServices:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - price
+              - durationMinutes
+              - isActive
+              - service
+            properties:
+              id:
+                type: string
+              price:
+                type: string
+                example: '250.5'
+              durationMinutes:
+                type: integer
+                minimum: 1
+              isActive:
+                type: boolean
+              service:
+                type: object
+                additionalProperties: false
+                required:
+                  - name
+                  - organizationId
+                properties:
+                  name:
+                    type: string
+                  organizationId:
+                    type: string
+        staffAssignments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - user
+            properties:
+              id:
+                type: string
+              user:
+                type: object
+                additionalProperties: false
+                required:
+                  - email
+                properties:
+                  email:
+                    type: string
+    Analytics:
+      type: object
+      additionalProperties: false
+      required:
+        - bookings
+        - queue
+        - branches
+        - services
+      properties:
+        bookings:
+          type: object
+          additionalProperties: false
+          required:
+            - total
+            - byStatus
+          properties:
+            total:
+              type: integer
+              minimum: 0
+            byStatus:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                  - count
+                properties:
+                  status:
+                    $ref: '#/components/schemas/BookingStatus'
+                  count:
+                    type: integer
+                    minimum: 0
+        queue:
+          type: object
+          additionalProperties: false
+          required:
+            - total
+            - byStatus
+          properties:
+            total:
+              type: integer
+              minimum: 0
+            byStatus:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                  - count
+                properties:
+                  status:
+                    $ref: '#/components/schemas/QueueStatus'
+                  count:
+                    type: integer
+                    minimum: 0
+        branches:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - name
+              - bookings
+              - queueEntries
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              bookings:
+                type: integer
+                minimum: 0
+              queueEntries:
+                type: integer
+                minimum: 0
+        services:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - serviceId
+              - name
+              - bookings
+            properties:
+              serviceId:
+                type: string
+              name:
+                type: string
+              bookings:
+                type: integer
+                minimum: 0
+    AdminResult:
+      type: object
+      additionalProperties: false
+      required:
+        - ok
+      properties:
+        ok:
+          type: boolean
+          enum:
+            - true
+        organizationId:
+          type: string
+          nullable: true
+        message:
+          type: string
+    AdminChange:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - name
+          properties:
+            kind:
+              type: string
+              enum:
+                - organization
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - name
+          properties:
+            kind:
+              type: string
+              enum:
+                - createOrganization
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - confirmation
+          properties:
+            kind:
+              type: string
+              enum:
+                - deleteOrganization
+            confirmation:
+              type: string
+              minLength: 1
+              maxLength: 120
+              description: Current organization name. Remove branches and other members first.
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - existing
+            - email
+            - role
+          properties:
+            kind:
+              type: string
+              enum:
+                - member
+            existing:
+              type: boolean
+            email:
+              type: string
+              format: email
+            role:
+              type: string
+              enum:
+                - ADMIN
+                - STAFF
+                - REMOVE
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - name
+            - address
+          properties:
+            kind:
+              type: string
+              enum:
+                - branch
+            id:
+              type: string
+              minLength: 1
+              maxLength: 120
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+            address:
+              type: string
+              minLength: 1
+              maxLength: 120
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - name
+            - price
+            - durationMinutes
+          properties:
+            kind:
+              type: string
+              enum:
+                - offer
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            id:
+              type: string
+              minLength: 1
+              maxLength: 120
+            name:
+              type: string
+              minLength: 1
+              maxLength: 120
+            price:
+              type: number
+              minimum: 0
+              maximum: 99999999
+              multipleOf: 0.01
+            durationMinutes:
+              type: integer
+              minimum: 1
+              maximum: 720
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - weekday
+            - opensAt
+            - closesAt
+          properties:
+            kind:
+              type: string
+              enum:
+                - hours
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            id:
+              type: string
+              minLength: 1
+              maxLength: 120
+            weekday:
+              type: string
+              enum:
+                - MONDAY
+                - TUESDAY
+                - WEDNESDAY
+                - THURSDAY
+                - FRIDAY
+                - SATURDAY
+                - SUNDAY
+            opensAt:
+              $ref: '#/components/schemas/Time'
+            closesAt:
+              $ref: '#/components/schemas/Time'
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - email
+          properties:
+            kind:
+              type: string
+              enum:
+                - staff
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            email:
+              type: string
+              format: email
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - target
+            - id
+          properties:
+            kind:
+              type: string
+              enum:
+                - remove
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            target:
+              type: string
+              enum:
+                - branch
+                - offer
+                - hours
+                - staff
+            id:
+              type: string
+              minLength: 1
+              maxLength: 120
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - cancelMinutes
+            - graceMinutes
+          properties:
+            kind:
+              type: string
+              enum:
+                - deadlines
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            cancelMinutes:
+              type: integer
+              minimum: 0
+              maximum: 10080
+            graceMinutes:
+              type: integer
+              minimum: 0
+              maximum: 1440
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - date
+            - closed
+          properties:
+            kind:
+              type: string
+              enum:
+                - closure
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            date:
+              type: string
+              format: date
+            closed:
+              type: boolean
+        - type: object
+          additionalProperties: false
+          required:
+            - kind
+            - branchId
+            - message
+          properties:
+            kind:
+              type: string
+              enum:
+                - announcement
+            branchId:
+              type: string
+              minLength: 1
+              maxLength: 120
+            message:
+              type: string
+              minLength: 1
+              maxLength: 500

@@ -71,7 +71,53 @@
       max-width: 52%;
       border-radius: 12px;
     }
+    .timeline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3vw;
+      margin: 1em 0;
+    }
+    .timeline div {
+      flex: 1 1 8em;
+      border-top: 3px solid currentColor;
+      padding-top: 0.6em;
+    }
+    .timeline dt {
+      color: #e3ff38;
+      font: 500 1.4em Wide, sans-serif;
+    }
+    .timeline dd {
+      margin: 0.25em 0 0;
+    }
+    figcaption {
+      display: grid;
+      gap: 1em;
+    }
+    h1, h2 {
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
     @media (max-width: 700px) {
+      h1 { font-size: clamp(30px, 8vw, 42px); }
+      h2 { font-size: clamp(24px, 6vw, 30px); }
+      .timeline {
+        margin: 0;
+        gap: 0.5em;
+      }
+      .timeline div {
+        flex-basis: 100%;
+        display: grid;
+        grid-template-columns: 42% 1fr;
+        align-items: center;
+        border-width: 1px;
+        padding-top: 0.5em;
+      }
+      .timeline dt {
+        font-size: 1em;
+      }
+      .timeline dd {
+        margin: 0;
+      }
       figure {
         flex-direction: column;
       }
@@ -99,11 +145,26 @@
     </p>
   </section>
   <section>
-    <small>02 &nbsp; / &nbsp; Administration</small>
+    <small>02 &nbsp; / &nbsp; Access</small>
+    <h2>Who can see the visit?</h2>
+    <p>
+      Customers verify their email before signing in. They can edit their
+      profile and request a password reset link that lasts 30 minutes.
+      Resetting the password ends all existing sessions.
+    </p>
+    <p>
+      An administrator manages verified members for each organization.
+      Staff need both a staff role and an assignment to East Annex to
+      open its queue.
+    </p>
+  </section>
+  <section>
+    <small>03 &nbsp; / &nbsp; Availability</small>
     <h2>What makes a time available?</h2>
     <p>
-      The administrator sets branch hours and service duration. The server
-      checks availability again when the customer selects a time.
+      The administrator sets branch hours and service duration. A holiday
+      closure blocks new bookings. The server checks for overlaps again
+      when a customer confirms a slot.
     </p>
     <p>
       In a test with two simultaneous requests for one slot, one reservation
@@ -111,7 +172,7 @@
     </p>
   </section>
   <section>
-    <small>03 &nbsp; / &nbsp; Customer</small>
+    <small>04 &nbsp; / &nbsp; Customer</small>
     <figure>
       <img
         src="demo/ticket.png"
@@ -127,13 +188,27 @@
     </figure>
   </section>
   <section>
-    <small>04 &nbsp; / &nbsp; Staff</small>
+    <small>05 &nbsp; / &nbsp; Branch rules</small>
+    <h2>What if the customer is late?</h2>
+    <p>This example uses a one-hour cancellation cutoff and 30 minutes
+      of grace, in Manila time.</p>
+    <dl class="timeline">
+      <div><dt>9:00 AM</dt><dd>Cancellation closes</dd></div>
+      <div><dt>10:00 AM</dt><dd>Visit starts</dd></div>
+      <div><dt>10:30 AM</dt><dd>Last check-in</dd></div>
+    </dl>
+    <p>After 10:30, visits without tickets become missed. Ticket #2
+      stays in line because the customer checked in.</p>
+  </section>
+  <section>
+    <small>06 &nbsp; / &nbsp; Staff</small>
     <figure>
       <figcaption>
         <h2>Serving ticket #2</h2>
         <p>
-          The branch now has one active service. Completing it updates the
-          customer’s history on the next refresh.
+          Walk-ins join the same numbered queue. Staff can serve one
+          ticket at a time. Completing #2 updates the customer’s history
+          on the next refresh.
         </p>
       </figcaption>
       <img
@@ -143,7 +218,34 @@
     </figure>
   </section>
   <section>
-    <small>05 &nbsp; / &nbsp; Defense</small>
+    <small>07 &nbsp; / &nbsp; Queue recovery</small>
+    <h2>What if nobody answers?</h2>
+    <p>
+      If staff skip a waiting ticket, its booking becomes missed.
+      Staff can recall the ticket on the day it was issued. It returns
+      to the queue with its original number and the booking becomes
+      confirmed again.
+    </p>
+    <p>
+      Customers who enable queue reminders get inbox updates at check-in,
+      on recall and when service starts.
+    </p>
+  </section>
+  <section>
+    <small>08 &nbsp; / &nbsp; Administration</small>
+    <h2>How busy is East Annex?</h2>
+    <p>
+      Analytics counts bookings and queue entries separately. A walk-in
+      adds a ticket without adding a reservation. Administrators can
+      compare branches and see which services get the most bookings.
+    </p>
+    <p>
+      If service is delayed, a branch announcement reaches verified
+      customers who have a confirmed booking there and enabled branch alerts.
+    </p>
+  </section>
+  <section>
+    <small>09 &nbsp; / &nbsp; Synchronization</small>
     <h2>Why poll every three seconds?</h2>
     <p>
       Polling works with the existing API. Updates can lag by a refresh cycle
@@ -155,16 +257,17 @@
     </p>
   </section>
   <section>
-    <small>06 &nbsp; / &nbsp; Evidence and limits</small>
+    <small>10 &nbsp; / &nbsp; Evidence and limits</small>
     <h2>What did we verify?</h2>
     <p>
       Separate Chromium sessions tested booking, reload, check-in and completion
-      against local PostgreSQL. We also tested failed reads, keyboard retry and
-      320-pixel layouts.
+      against local PostgreSQL. Twenty simultaneous walk-ins received
+      twenty distinct ticket numbers.
     </p>
     <p>
-      The automated check-in test moves a fixture to today. Production load,
-      assistive technology and deployment still need separate validation.
+      The tests use a local mail receiver and move a sample visit to today
+      for check-in. Public email delivery, production load and hosted
+      deployment still need verification.
     </p>
   </section>
 </html>

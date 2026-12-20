@@ -20,4 +20,4 @@ To run an extracted artifact on Node 24, supply DATABASE_URL for a migrated data
 
 ## Dashboard walkthrough
 
-Read the [role guide](docs/dashboard-guide.md) or open the [six-slide defense presentation](docs/defense.html) locally and use Page Down.
+Read the [role guide](docs/dashboard-guide.md) or open the [ten-slide defense presentation](docs/defense.html) locally and use Page Down.
