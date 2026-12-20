@@ -4,11 +4,13 @@ See the [dashboard guide](dashboard-guide.md) for the live screens and remaining
 
 ## Try the live workflow
 
-Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply all migrations. For real email delivery, configure RESEND_API_KEY, RESEND_FROM and APP_BASE_URL on the server. Use the public app origin without a trailing slash. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
+Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply all migrations. For real email delivery, configure RESEND_API_KEY, RESEND_FROM and APP_BASE_URL on the server. Production startup requires an HTTPS APP_BASE_URL with no credentials, path, query or fragment. A trailing slash is optional. Terminate TLS at the application proxy. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
 
 1. Sign in as the demo administrator. Under Administration add a branch, service and opening period later today. Assign the demo staff account. Reload to verify persistence.
 2. Sign in as the demo customer or register. Choose the service and date. Select an available time, review the details and choose **Confirm booking**. Check in on the appointment date.
 3. Sign in as the staff member. Open Staff queue, serve the ticket and complete it. Watch the customer's ticket update. Sign in again after assignment changes to refresh navigation.
+
+If registration email delivery fails, repeat registration with the same email and password. This replaces the pending link without changing the account details. Password changes revoke existing sessions and reset links. The reset request always displays the same acknowledgement for known and unknown addresses, including during a delivery outage. Monitor the server log for failed delivery.
 
 ## Decisions for Lucero
 

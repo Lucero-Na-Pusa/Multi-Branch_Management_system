@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
   BadgeCheck,
@@ -60,7 +60,7 @@ function AuthForm({ register, live }: AuthProps) {
     : register
       ? "Create account"
       : "Welcome back";
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = (register || registered ? title : "Log in") + " · Pila";
     heading.current?.focus({ preventScroll: true });
   }, [title, register, registered]);

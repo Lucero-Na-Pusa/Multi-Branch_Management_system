@@ -1,3 +1,5 @@
+import { verifyHttps } from "./https.mjs";
+import { verifyRecovery } from "./recovery.mjs";
 import { createServer } from "node:http";
 import { verifyLive } from "./live.mjs";
 import assert from "node:assert/strict";
@@ -7,7 +9,7 @@ import { once } from "node:events";
 
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const backend = new URL("../../backend/", import.meta.url);
 const requireBackend = createRequire(new URL("package.json", backend));
@@ -36,6 +38,8 @@ connection.pathname = "/" + database;
 const db = new Client({ connectionString: connection.href });
 let server, browser;
 const inbox = [];
+let rejectMail = false;
+let appOrigin = "http://pila.test";
 const mail = createServer(async (req, res) => {
   if (req.method !== "POST" || req.url !== "/emails") {
     res.writeHead(404).end();
@@ -43,6 +47,15 @@ const mail = createServer(async (req, res) => {
   }
   let body = "";
   for await (const chunk of req) body += chunk;
+  if (rejectMail) {
+    res.writeHead(503, { "Content-Type": "application/json" }).end(
+      JSON.stringify({
+        name: "application_error",
+        message: "Delivery unavailable",
+      }),
+    );
+    return;
+  }
   inbox.push(JSON.parse(body));
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify({ id: randomUUID() }));
@@ -51,7 +64,7 @@ function linkFor(address, key) {
   const message = inbox.findLast((m) => [m.to].flat().includes(address));
   assert(message, "No test mail for " + address);
   const link = new URL(message.html.match(/href="([^"]+)"/)[1]);
-  assert.equal(link.origin, "http://pila.test");
+  assert.equal(link.origin, appOrigin);
   assert(link.searchParams.has(key));
   return link.pathname + link.search;
 }
@@ -62,8 +75,9 @@ async function stop() {
     await exited;
   }
 }
-async function start() {
+async function start(production = false, origin) {
   await stop();
+  appOrigin = origin ?? (production ? "https://pila.test" : "http://pila.test");
   server = spawn(process.execPath, ["build/src/server.js"], {
     cwd: backend,
     env: {
@@ -72,7 +86,8 @@ async function start() {
       RESEND_API_KEY: "test-only",
       RESEND_FROM: "test@pila.example",
       RESEND_BASE_URL: "http://127.0.0.1:" + mail.address().port,
-      APP_BASE_URL: "http://pila.test",
+      NODE_ENV: production ? "production" : "test",
+      APP_BASE_URL: appOrigin,
       HOST: "127.0.0.1",
       PORT: "0",
     },
@@ -122,7 +137,14 @@ try {
   assert.deepEqual(await checkedJson(unavailable), {
     error: "Directory unavailable",
   });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  const engine = { chromium, firefox, webkit }[
+    process.env.PILA_BROWSER ?? "chromium"
+  ];
+  assert(engine, "Choose chromium, firefox or webkit");
+  browser = await engine.launch({
+    executablePath: engine === chromium ? process.env.CHROME_PATH : undefined,
+  });
+  console.log("Testing", engine.name(), browser.version());
   const page = await browser.newPage();
   page.setDefaultTimeout(7000);
   const errors = [];
@@ -136,13 +158,15 @@ try {
       env: { ...process.env, DATABASE_URL: connection.href },
       stdio: "inherit",
     });
-  run(
-    "node_modules/prisma/build/index.js",
-    "migrate",
-    "deploy",
-    "--config",
-    "prisma7.config.ts",
-  );
+  const migrate = () =>
+    run(
+      "node_modules/prisma/build/index.js",
+      "migrate",
+      "deploy",
+      "--config",
+      "prisma7.config.ts",
+    );
+  migrate();
   await click("Try again");
   await page.getByText("No branches listed yet").waitFor();
   run("prisma/seed.mjs");
@@ -239,6 +263,17 @@ try {
   await page.getByText("East Annex").waitFor();
   assert.deepEqual(errors, []);
   await verifyLive(browser, origin, db, linkFor, start);
+  migrate();
+  if (process.env.PILA_TEST_HTTPS === "1")
+    await verifyHttps(browser, start, linkFor);
+  await verifyRecovery(
+    db,
+    linkFor,
+    () => start(true),
+    (value) => {
+      rejectMail = value;
+    },
+  );
   console.log(
     "PostgreSQL, directory API, browser search, details, refresh and recovery passed",
   );

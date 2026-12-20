@@ -18,6 +18,7 @@ app.use("/api", (_req, res, next) => {
 app.use("/api/live", live);
 app.get("/app", (_req, res) => res.sendFile(resolve(frontend, "live.html")));
 app.get("/auth.html", (_req, res) => {
+  res.set({ "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" });
   res.sendFile(resolve(frontend, "live.html"));
 });
 app.all("/api/directory", (req, res, next) => {

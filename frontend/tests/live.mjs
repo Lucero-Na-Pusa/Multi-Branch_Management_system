@@ -402,15 +402,40 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   assert.equal((await customer.request.get(url + "/me")).status(), 401);
   await narrow(customer);
   await capture(customer, "signin");
-  // A fresh server gives this independent account scenario its own rate-limit window.
+  const tickets = await Promise.all(
+    Array.from({ length: 20 }, (_, i) =>
+      post(staff, "/queue/east/walk-ins", {
+        branchServiceId: "east-portrait",
+        name: "Local visitor " + i,
+      }),
+    ),
+  );
+  const numbers = await Promise.all(
+    tickets.map(async (response) => {
+      assert.equal(response.status(), 201);
+      return (await response.json()).queueNumber;
+    }),
+  );
+  assert.equal(new Set(numbers).size, 20);
+  const queue = await (await staff.request.get(url + "/queue/east")).json();
+  for (const n of numbers)
+    assert(queue.some((entry) => entry.queueNumber === n));
+  console.log(
+    "20 simultaneous walk-ins received unique persisted ticket numbers",
+  );
   await staff.close();
   await admin.close();
   await other.close();
+  // Give the independent account scenario its own rate-limit window.
   const app = await restart();
-  await customer.goto(app + "/app");
-  await customer
-    .getByRole("link", { name: "Create an account" })
-    .press("Enter");
+  for (let pass = 0; pass < 5; pass++) {
+    await customer.goto(app + "/app");
+    const create = customer.getByRole("link", { name: "Create an account" });
+    await create.focus();
+    await customer.keyboard.press("Enter");
+    await customer.locator("input[name=fullName]").waitFor();
+  }
+  console.log("Five fresh keyboard registration transitions passed");
   await customer.locator("input[name=fullName]").fill("Test guest");
   await customer.locator("input[name=email]").fill("guest@example.test");
   await customer.locator("input[name=password]").fill("local-test-only");

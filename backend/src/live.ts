@@ -20,7 +20,21 @@ const createAccountToken = () => ({
   expiresAt: new Date(Date.now() + verificationExpiry),
 });
 const production = process.env.NODE_ENV === "production";
-const appBaseUrl = process.env.APP_BASE_URL ?? "http://localhost:3000";
+const appBaseUrl = new URL(
+  process.env.APP_BASE_URL || (production ? "" : "http://localhost:3000"),
+);
+if (
+  (production && appBaseUrl.protocol !== "https:") ||
+  !["https:", "http:"].includes(appBaseUrl.protocol) ||
+  appBaseUrl.href !== appBaseUrl.origin + "/"
+) {
+  throw new Error(
+    "Set APP_BASE_URL to the application origin, using HTTPS in production.",
+  );
+}
+async function lockAccount(tx: Prisma.TransactionClient, id: string) {
+  await tx.$queryRaw`SELECT id FROM "User" WHERE id=${id} FOR UPDATE`;
+}
 const verificationExpiry = 24 * 60 * 60 * 1000;
 const passwordResetExpiry = 30 * 60 * 1000;
 const cookie = {
@@ -80,16 +94,23 @@ live.post(["/login", "/register"], async (req, res) => {
 
   const user = await db.user.findUnique({ where: { email: input.email } });
   const [, salt, stored] = user?.passwordHash.split("$") ?? [];
-  const fresh = register || !salt ? secret() : salt;
+  const fresh = salt || secret();
   const key = (await derive(input.password, fresh, 64)) as Buffer;
 
-  if (
-    !register &&
-    (!user ||
-      !stored ||
-      !/^[a-f0-9]{128}$/.test(stored) ||
-      !timingSafeEqual(key, Buffer.from(stored, "hex")))
-  ) {
+  const matches =
+    !!stored &&
+    /^[a-f0-9]{128}$/.test(stored) &&
+    timingSafeEqual(key, Buffer.from(stored, "hex"));
+  if (register && user && (user.emailVerified || !matches)) {
+    res
+      .status(409)
+      .json({
+        error:
+          "Account unavailable. Sign in or check your registration details.",
+      });
+    return;
+  }
+  if (!register && (!user || !matches)) {
     res.status(401).json({ error: "Email or password is incorrect." });
     return;
   }
@@ -98,21 +119,37 @@ live.post(["/login", "/register"], async (req, res) => {
     res.status(403).json({
       error: "Please verify your email before signing in.",
     });
-  return;
-}
+    return;
+  }
 
   if (register) {
     const accountToken = createAccountToken();
 
     await db.$transaction(async (tx) => {
-      const account = await tx.user.create({
-        data: {
-          name: req.body.name.trim(),
-          email: input.email,
-          passwordHash: ["scrypt", fresh, key.toString("hex")].join("$"),
-          emailVerified: false,
-        },
-      });
+      // A matching unverified account can retry after a lost or failed email.
+      if (user) {
+        await lockAccount(tx, user.id);
+        await tx.user.findUniqueOrThrow({
+          where: {
+            id: user.id,
+            emailVerified: false,
+            passwordHash: user.passwordHash,
+          },
+        });
+        await tx.accountToken.deleteMany({
+          where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
+        });
+      }
+      const account =
+        user ??
+        (await tx.user.create({
+          data: {
+            name: req.body.name.trim(),
+            email: input.email,
+            passwordHash: ["scrypt", fresh, key.toString("hex")].join("$"),
+            emailVerified: false,
+          },
+        }));
 
       await tx.accountToken.create({
         data: {
@@ -124,21 +161,30 @@ live.post(["/login", "/register"], async (req, res) => {
       });
     });
 
-    await sendEmail({
-      to: input.email,
-      subject: "Verify your Pila account",
-      html: `
+    try {
+      await sendEmail({
+        to: input.email,
+        subject: "Verify your Pila account",
+        html: `
         <h2>Welcome to Pila!</h2>
         <p>Please verify your email address to activate your account.</p>
         <p>
-          <a href="${appBaseUrl}/auth.html?verify=${accountToken.token}">
+          <a href="${appBaseUrl.origin}/auth.html?verify=${accountToken.token}">
             Verify my email
           </a>
         </p>
         <p>This link expires in 24 hours.</p>
       `,
-    });
-
+      });
+    } catch {
+      res
+        .status(503)
+        .json({
+          error:
+            "Verification email unavailable. Try registering again with the same email and password.",
+        });
+      return;
+    }
     res.status(202).json({
       ok: true,
       message: "Account created. Please check your email to verify it.",
@@ -150,6 +196,10 @@ live.post(["/login", "/register"], async (req, res) => {
 
   await db.$transaction(async (tx) => {
     const account = user!;
+    await lockAccount(tx, account.id);
+    await tx.user.findUniqueOrThrow({
+      where: { id: account.id, passwordHash: account.passwordHash },
+    });
 
     await tx.session.deleteMany({
       where: { expiresAt: { lte: new Date() } },
@@ -168,9 +218,14 @@ live.post(["/login", "/register"], async (req, res) => {
 });
 
 live.post("/verify-email", async (req, res) => {
-  const input = z.strictObject({
-    token: z.string().length(64).regex(/^[a-f0-9]+$/),
-  }).parse(req.body);
+  const input = z
+    .strictObject({
+      token: z
+        .string()
+        .length(64)
+        .regex(/^[a-f0-9]+$/),
+    })
+    .parse(req.body);
 
   const accountToken = await db.accountToken.findUnique({
     where: {
@@ -189,16 +244,24 @@ live.post("/verify-email", async (req, res) => {
     return;
   }
 
-  await db.$transaction(async (tx) => {
+  const verified = await db.$transaction(async (tx) => {
+    await lockAccount(tx, accountToken.userId);
+    const used = await tx.accountToken.deleteMany({
+      where: { id: accountToken.id, expiresAt: { gt: new Date() } },
+    });
+    if (!used.count) return false;
     await tx.user.update({
       where: { id: accountToken.userId },
       data: { emailVerified: true },
     });
-
-    await tx.accountToken.delete({
-      where: { id: accountToken.id },
-    });
+    return true;
   });
+  if (!verified) {
+    res
+      .status(400)
+      .json({ error: "This verification link is invalid or has expired." });
+    return;
+  }
 
   res.json({
     ok: true,
@@ -207,9 +270,11 @@ live.post("/verify-email", async (req, res) => {
 });
 
 live.post("/forgot-password", async (req, res) => {
-  const input = z.strictObject({
-    email: z.email().max(254).toLowerCase(),
-  }).parse(req.body);
+  const input = z
+    .strictObject({
+      email: z.email().max(254).toLowerCase(),
+    })
+    .parse(req.body);
 
   const user = await db.user.findUnique({
     where: { email: input.email },
@@ -218,7 +283,8 @@ live.post("/forgot-password", async (req, res) => {
   // Always return the same response to prevent account enumeration.
   const response = {
     ok: true,
-    message: "If an eligible account exists, a password reset email will be sent.",
+    message:
+      "If an eligible account exists, a password reset email will be sent.",
   };
 
   if (!user || !user.emailVerified) {
@@ -229,6 +295,7 @@ live.post("/forgot-password", async (req, res) => {
   const resetToken = secret();
 
   await db.$transaction(async (tx) => {
+    await lockAccount(tx, user.id);
     await tx.accountToken.deleteMany({
       where: {
         userId: user.id,
@@ -246,30 +313,41 @@ live.post("/forgot-password", async (req, res) => {
     });
   });
 
-  await sendEmail({
-    to: user.email,
-    subject: "Reset your Pila password",
-    html: `
+  try {
+    await sendEmail({
+      to: user.email,
+      subject: "Reset your Pila password",
+      html: `
       <h2>Password reset request</h2>
       <p>We received a request to reset your Pila password.</p>
       <p>
-        <a href="${appBaseUrl}/auth.html?reset=${resetToken}">
+        <a href="${appBaseUrl.origin}/auth.html?reset=${resetToken}">
           Reset my password
         </a>
       </p>
       <p>This link expires in 30 minutes.</p>
       <p>If you did not request this, you can ignore this email.</p>
     `,
-  });
-
+    });
+  } catch {
+    console.error("Password reset email delivery failed.");
+    await db.accountToken.deleteMany({
+      where: { tokenHash: digest(resetToken) },
+    });
+  }
   res.json(response);
 });
 
 live.post("/reset-password", async (req, res) => {
-  const input = z.strictObject({
-    token: z.string().length(64).regex(/^[a-f0-9]+$/),
-    password: z.string().min(8).max(128),
-  }).parse(req.body);
+  const input = z
+    .strictObject({
+      token: z
+        .string()
+        .length(64)
+        .regex(/^[a-f0-9]+$/),
+      password: z.string().min(8).max(128),
+    })
+    .parse(req.body);
 
   const accountToken = await db.accountToken.findUnique({
     where: {
@@ -292,13 +370,18 @@ live.post("/reset-password", async (req, res) => {
   const key = (await derive(input.password, salt, 64)) as Buffer;
   const passwordHash = ["scrypt", salt, key.toString("hex")].join("$");
 
-  await db.$transaction(async (tx) => {
+  const changed = await db.$transaction(async (tx) => {
+    await lockAccount(tx, accountToken.userId);
+    const used = await tx.accountToken.deleteMany({
+      where: { id: accountToken.id, expiresAt: { gt: new Date() } },
+    });
+    if (!used.count) return false;
     await tx.user.update({
       where: { id: accountToken.userId },
       data: { passwordHash },
     });
 
-    // Consume the reset token and invalidate existing sessions.
+    // Invalidate any remaining links and sessions with the password update.
     await tx.accountToken.deleteMany({
       where: { userId: accountToken.userId },
     });
@@ -306,7 +389,14 @@ live.post("/reset-password", async (req, res) => {
     await tx.session.deleteMany({
       where: { userId: accountToken.userId },
     });
+    return true;
   });
+  if (!changed) {
+    res
+      .status(400)
+      .json({ error: "This password reset link is invalid or has expired." });
+    return;
+  }
 
   res.json({
     ok: true,

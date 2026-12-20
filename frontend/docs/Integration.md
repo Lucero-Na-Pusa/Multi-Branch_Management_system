@@ -58,3 +58,11 @@ The [schema](../../backend/prisma/schema.prisma) separates bookings from queue e
 Run `npm test` in `backend` for validation and seed guards. Run `npm test` and `npm run format:check` in `frontend` for the file previews. For the database test, install Playwright Chromium or set `CHROME_PATH` as described in the [frontend guide](../README.md#development). Set `PILA_TEST_DATABASE_URL` in the shell to a loopback PostgreSQL URL without query parameters, using a local role allowed to create databases. Run `npm run test:directory` in `frontend`.
 
 The [test](../tests/directory.mjs) builds both applications, creates a separate randomly named database, checks failure before migration, deploys all migrations, seeds twice, validates live JSON against OpenAPI, and exercises empty data, search, details, malformed responses, refresh and reload in Chromium. The test launches a loopback inbox that receives the Resend SDK requests using dummy credentials. It exercises registration and reset links without sending external mail. It drops the temporary database on exit.
+
+### Additional local checks
+
+Run the same database suite with `PILA_BROWSER=firefox` or `PILA_BROWSER=webkit` after installing those engines with `npx playwright install firefox webkit` in the frontend directory. Run one engine at a time. The default is Chromium.
+
+Set `PILA_TEST_HTTPS=1` with OpenSSL on PATH to run a production-mode registration, verification, sign-in and logout through a loopback TLS proxy. The test generates a temporary certificate in memory and accepts it only in an isolated browser context. It does not verify a public certificate or external email delivery.
+
+The suite intentionally simulates a mail outage. Expect a single password reset delivery error in the server output followed by the recovery assertions. It also reapplies migrations after writing data and checks concurrent reset requests and 20 simultaneous walk-ins.
