@@ -5,6 +5,8 @@ Multi-Branch Service Booking and Queue Management System
 
 Open [the review guide](docs/live-review.md) for the PostgreSQL-backed application at /app, API summary, provisional rules and test steps. The public directory and file previews are separate.
 
+See the [local Docker deployment guide](docs/local-deployment.md) for HTTPS, migrations, first-admin setup and backup verification.
+
 ## Pila directory
 
 - [Local setup, demo accounts and verification](frontend/docs/Integration.md)

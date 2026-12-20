@@ -21,3 +21,6 @@ Desktop.ini
 *.swp
 *.swo
 *~
+
+# Local rehearsal data
+/deploy/backups/
