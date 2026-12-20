@@ -7,13 +7,22 @@ import db from "./config/database.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { appointments } from "./appointments.js";
 import { management } from "./management.js";
+import { profile } from "./profile.js";
+import { sendEmail } from "./config/email.js";
 
 export const live = express.Router();
 const derive = promisify(scrypt);
 const digest = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 const secret = () => randomBytes(32).toString("hex");
+const createAccountToken = () => ({
+  token: secret(),
+  expiresAt: new Date(Date.now() + verificationExpiry),
+});
 const production = process.env.NODE_ENV === "production";
+const appBaseUrl = process.env.APP_BASE_URL ?? "http://localhost:3000";
+const verificationExpiry = 24 * 60 * 60 * 1000;
+const passwordResetExpiry = 30 * 60 * 1000;
 const cookie = {
   httpOnly: true,
   secure: production,
@@ -41,28 +50,39 @@ live.use(
 );
 
 live.use(
-  ["/login", "/register"],
+  [
+    "/login",
+    "/register",
+    "/verify-email",
+    "/forgot-password",
+    "/reset-password",
+  ],
   rateLimit({
     windowMs: 60000,
-    limit: 20,
-    message: { error: "Try again in a minute." },
+    limit: 10,
+    message: { error: "Too many requests. Please try again in a minute." },
   }),
 );
+
 live.post(["/login", "/register"], async (req, res) => {
   const register = req.path.toLowerCase().replace(/\/$/, "") === "/register";
-  const input = (
-    register
-      ? credentials.extend({ name: z.string().trim().min(1).max(80) })
-      : credentials
-  ).parse(req.body);
+
+  const input = register
+    ? credentials
+        .extend({ name: z.string().trim().min(1).max(80) })
+        .parse(req.body)
+    : credentials.parse(req.body);
+
   if (production && input.email.endsWith("@pila.example")) {
     res.status(403).json({ error: "Demo accounts are disabled." });
     return;
   }
+
   const user = await db.user.findUnique({ where: { email: input.email } });
   const [, salt, stored] = user?.passwordHash.split("$") ?? [];
   const fresh = register || !salt ? secret() : salt;
   const key = (await derive(input.password, fresh, 64)) as Buffer;
+
   if (
     !register &&
     (!user ||
@@ -73,18 +93,68 @@ live.post(["/login", "/register"], async (req, res) => {
     res.status(401).json({ error: "Email or password is incorrect." });
     return;
   }
+
+  if (!register && !user!.emailVerified) {
+    res.status(403).json({
+      error: "Please verify your email before signing in.",
+    });
+  return;
+}
+
+  if (register) {
+    const accountToken = createAccountToken();
+
+    await db.$transaction(async (tx) => {
+      const account = await tx.user.create({
+        data: {
+          name: req.body.name.trim(),
+          email: input.email,
+          passwordHash: ["scrypt", fresh, key.toString("hex")].join("$"),
+          emailVerified: false,
+        },
+      });
+
+      await tx.accountToken.create({
+        data: {
+          userId: account.id,
+          tokenHash: digest(accountToken.token),
+          purpose: "EMAIL_VERIFICATION",
+          expiresAt: accountToken.expiresAt,
+        },
+      });
+    });
+
+    await sendEmail({
+      to: input.email,
+      subject: "Verify your Pila account",
+      html: `
+        <h2>Welcome to Pila!</h2>
+        <p>Please verify your email address to activate your account.</p>
+        <p>
+          <a href="${appBaseUrl}/auth.html?verify=${accountToken.token}">
+            Verify my email
+          </a>
+        </p>
+        <p>This link expires in 24 hours.</p>
+      `,
+    });
+
+    res.status(202).json({
+      ok: true,
+      message: "Account created. Please check your email to verify it.",
+    });
+    return;
+  }
+
   const token = secret();
+
   await db.$transaction(async (tx) => {
-    const account = register
-      ? await tx.user.create({
-          data: {
-            name: req.body.name.trim(),
-            email: input.email,
-            passwordHash: ["scrypt", fresh, key.toString("hex")].join("$"),
-          },
-        })
-      : user!;
-    await tx.session.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+    const account = user!;
+
+    await tx.session.deleteMany({
+      where: { expiresAt: { lte: new Date() } },
+    });
+
     await tx.session.create({
       data: {
         digest: digest(token),
@@ -93,8 +163,157 @@ live.post(["/login", "/register"], async (req, res) => {
       },
     });
   });
+
   res.cookie("pila", token, { ...cookie, maxAge: 28800000 }).json({ ok: true });
 });
+
+live.post("/verify-email", async (req, res) => {
+  const input = z.strictObject({
+    token: z.string().length(64).regex(/^[a-f0-9]+$/),
+  }).parse(req.body);
+
+  const accountToken = await db.accountToken.findUnique({
+    where: {
+      tokenHash: digest(input.token),
+    },
+  });
+
+  if (
+    !accountToken ||
+    accountToken.purpose !== "EMAIL_VERIFICATION" ||
+    accountToken.expiresAt <= new Date()
+  ) {
+    res.status(400).json({
+      error: "This verification link is invalid or has expired.",
+    });
+    return;
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: accountToken.userId },
+      data: { emailVerified: true },
+    });
+
+    await tx.accountToken.delete({
+      where: { id: accountToken.id },
+    });
+  });
+
+  res.json({
+    ok: true,
+    message: "Email verified. You can now sign in.",
+  });
+});
+
+live.post("/forgot-password", async (req, res) => {
+  const input = z.strictObject({
+    email: z.email().max(254).toLowerCase(),
+  }).parse(req.body);
+
+  const user = await db.user.findUnique({
+    where: { email: input.email },
+  });
+
+  // Always return the same response to prevent account enumeration.
+  const response = {
+    ok: true,
+    message: "If an eligible account exists, a password reset email will be sent.",
+  };
+
+  if (!user || !user.emailVerified) {
+    res.json(response);
+    return;
+  }
+
+  const resetToken = secret();
+
+  await db.$transaction(async (tx) => {
+    await tx.accountToken.deleteMany({
+      where: {
+        userId: user.id,
+        purpose: "PASSWORD_RESET",
+      },
+    });
+
+    await tx.accountToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: digest(resetToken),
+        purpose: "PASSWORD_RESET",
+        expiresAt: new Date(Date.now() + passwordResetExpiry),
+      },
+    });
+  });
+
+  await sendEmail({
+    to: user.email,
+    subject: "Reset your Pila password",
+    html: `
+      <h2>Password reset request</h2>
+      <p>We received a request to reset your Pila password.</p>
+      <p>
+        <a href="${appBaseUrl}/auth.html?reset=${resetToken}">
+          Reset my password
+        </a>
+      </p>
+      <p>This link expires in 30 minutes.</p>
+      <p>If you did not request this, you can ignore this email.</p>
+    `,
+  });
+
+  res.json(response);
+});
+
+live.post("/reset-password", async (req, res) => {
+  const input = z.strictObject({
+    token: z.string().length(64).regex(/^[a-f0-9]+$/),
+    password: z.string().min(8).max(128),
+  }).parse(req.body);
+
+  const accountToken = await db.accountToken.findUnique({
+    where: {
+      tokenHash: digest(input.token),
+    },
+  });
+
+  if (
+    !accountToken ||
+    accountToken.purpose !== "PASSWORD_RESET" ||
+    accountToken.expiresAt <= new Date()
+  ) {
+    res.status(400).json({
+      error: "This password reset link is invalid or has expired.",
+    });
+    return;
+  }
+
+  const salt = secret();
+  const key = (await derive(input.password, salt, 64)) as Buffer;
+  const passwordHash = ["scrypt", salt, key.toString("hex")].join("$");
+
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: accountToken.userId },
+      data: { passwordHash },
+    });
+
+    // Consume the reset token and invalidate existing sessions.
+    await tx.accountToken.deleteMany({
+      where: { userId: accountToken.userId },
+    });
+
+    await tx.session.deleteMany({
+      where: { userId: accountToken.userId },
+    });
+  });
+
+  res.json({
+    ok: true,
+    message: "Password reset successfully. You can now sign in.",
+  });
+});
+
 live.use(async (req, res, next) => {
   const token = req.headers.cookie?.match(
     /(?:^|;\s*)pila=([a-f0-9]{64})(?:;|$)/,
@@ -135,7 +354,7 @@ live.get("/me", async (_req, res) => {
     }),
   );
 });
-live.use(appointments, management);
+live.use(profile, appointments, management);
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   if (
     err instanceof z.ZodError ||
