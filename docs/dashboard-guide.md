@@ -22,11 +22,15 @@ Under **Administration**, add a branch with its address. Choose **Services & hou
 
 Offerings and assignments count branch records. One person assigned to two branches contributes two assignments.
 
+Use **Add a walk-in** in Staff queue to choose an active branch service, enter a visitor name and optionally add contact details. Search by visitor name, ticket number or service. Under **Administration → Analytics**, review all-time totals by status, branch and service. Use **Refresh analytics** for the latest counts.
+
 ## Account and API limits
 
 **Account** shows the signed-in name, email, memberships and staff assignments from the server. The theme preference is shared on this browser. If browser storage is blocked, the change lasts until reload.
 
-The live API still needs operations for editing personal details, changing a password, saving notification preferences, creating or deleting organizations and managing user roles. The preview forms for these features still use sample data. The booking response needs stable branch and service IDs for exact rebooking. Directory search currently uses the names and addresses supplied by the server.
+Save your name, phone and notification preferences in **Account**. Changing your password signs you out on all devices. **Forgot password?** sends an eligible account a reset link. Open a registration email and choose **Verify email** before signing in.
+
+Creating or deleting organizations and managing user roles still require API support. The preview forms for these features still use sample data. The booking response needs stable branch and service IDs for exact rebooking. Directory search currently uses the names and addresses supplied by the server.
 
 ## Recovery
 

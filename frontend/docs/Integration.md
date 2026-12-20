@@ -11,6 +11,7 @@ npm --prefix frontend ci
 npm --prefix frontend run build
 cd backend
 npm ci
+npm run generate
 npm run migrate
 npm run seed
 npm run build
@@ -56,4 +57,4 @@ The [schema](../../backend/prisma/schema.prisma) separates bookings from queue e
 
 Run `npm test` in `backend` for validation and seed guards. Run `npm test` and `npm run format:check` in `frontend` for the file previews. For the database test, install Playwright Chromium or set `CHROME_PATH` as described in the [frontend guide](../README.md#development). Set `PILA_TEST_DATABASE_URL` in the shell to a loopback PostgreSQL URL without query parameters, using a local role allowed to create databases. Run `npm run test:directory` in `frontend`.
 
-The [test](../tests/directory.mjs) builds both applications, creates a separate randomly named database, checks failure before migration, deploys all migrations, seeds twice, validates live JSON against OpenAPI, and exercises empty data, search, details, malformed responses, refresh and reload in Chromium. It drops the temporary database on exit.
+The [test](../tests/directory.mjs) builds both applications, creates a separate randomly named database, checks failure before migration, deploys all migrations, seeds twice, validates live JSON against OpenAPI, and exercises empty data, search, details, malformed responses, refresh and reload in Chromium. The test launches a loopback inbox that receives the Resend SDK requests using dummy credentials. It exercises registration and reset links without sending external mail. It drops the temporary database on exit.

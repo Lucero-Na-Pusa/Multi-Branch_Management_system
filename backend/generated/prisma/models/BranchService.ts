@@ -552,10 +552,6 @@ export type DecimalFieldUpdateOperationsInput = {
   divide?: runtime.Decimal | runtime.DecimalJsLike | number | string
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type BranchServiceCreateNestedOneWithoutBookingsInput = {
   create?: Prisma.XOR<Prisma.BranchServiceCreateWithoutBookingsInput, Prisma.BranchServiceUncheckedCreateWithoutBookingsInput>
   connectOrCreate?: Prisma.BranchServiceCreateOrConnectWithoutBookingsInput

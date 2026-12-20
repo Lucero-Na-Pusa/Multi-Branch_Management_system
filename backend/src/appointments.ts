@@ -215,6 +215,65 @@ const staff = (uid: string) => ({
     memberships: { some: { userId: uid, role: "STAFF" as const } },
   },
 });
+
+const walkInInput = z.strictObject({
+  branchServiceId: z.string().min(1).max(128),
+  name: z.string().trim().min(1).max(80),
+  contact: z.string().trim().max(30).optional(),
+});
+
+appointments.post("/queue/:id/walk-ins", async (req, res) => {
+  const { branchServiceId, name, contact } = walkInInput.parse(req.body);
+  const branchId = req.params.id;
+
+  const entry = await db.$transaction(async (tx) => {
+    await lockBranch(tx, branchId);
+
+    const branch = await tx.branch.findUniqueOrThrow({
+      where: { id: branchId, ...staff(res.locals.uid) },
+      select: { id: true },
+    });
+
+    await tx.branchService.findUniqueOrThrow({
+      where: {
+        id: branchServiceId,
+        branchId: branch.id,
+        isActive: true,
+      },
+    });
+
+    const updatedBranch = await tx.branch.update({
+      where: { id: branchId },
+      data: { nextQueueNumber: { increment: 1 } },
+      select: { nextQueueNumber: true },
+    });
+
+    return tx.queueEntry.create({
+      data: {
+        branchId,
+        branchServiceId,
+        queueNumber: updatedBranch.nextQueueNumber - 1,
+        walkInName: name,
+        walkInContact: contact || null,
+        status: "WAITING",
+      },
+      select: {
+        id: true,
+        branchId: true,
+        branchServiceId: true,
+        queueNumber: true,
+        walkInName: true,
+        walkInContact: true,
+        status: true,
+        createdAt: true,
+      },
+    });
+  });
+
+  res.status(201).json(entry);
+});
+
+
 appointments.get("/queue/:id", async (req, res) => {
   const branch = await db.branch.findUniqueOrThrow({
     where: { id: req.params.id, ...staff(res.locals.uid) },
@@ -226,6 +285,8 @@ appointments.get("/queue/:id", async (req, res) => {
           id: true,
           status: true,
           queueNumber: true,
+          walkInName: true,
+          walkInContact: true,
           branchService: { select: { service: { select: { name: true } } } },
         },
       },

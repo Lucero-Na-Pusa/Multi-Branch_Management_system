@@ -43,6 +43,7 @@ type AuthProps = {
     submit: (path: string, body: unknown) => Promise<boolean>;
     busy: boolean;
     error: string;
+    notice: string;
     switchMode: () => void;
   };
 };
@@ -237,12 +238,18 @@ function AuthForm({ register, live }: AuthProps) {
                 }
               />
             )}
+            {live?.notice && <p role="status">{live.notice}</p>}
             {live?.error && <p role="alert">{live.error}</p>}
             <Button disabled={live?.busy} type="submit">
               {register ? "Create account" : live ? "Sign in" : "Log in"}{" "}
               <ArrowRight aria-hidden />
             </Button>
           </form>
+          {live && !register && (
+            <a className="auth-note" href="/app?forgot">
+              Forgot password?
+            </a>
+          )}
           {!live && !register && (
             <div
               className="auth-demos"

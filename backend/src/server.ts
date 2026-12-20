@@ -17,6 +17,9 @@ app.use("/api", (_req, res, next) => {
 });
 app.use("/api/live", live);
 app.get("/app", (_req, res) => res.sendFile(resolve(frontend, "live.html")));
+app.get("/auth.html", (_req, res) => {
+  res.sendFile(resolve(frontend, "live.html"));
+});
 app.all("/api/directory", (req, res, next) => {
   if (!["GET", "HEAD"].includes(req.method)) {
     res

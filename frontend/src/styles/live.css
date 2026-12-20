@@ -314,3 +314,36 @@
     grid-row: 1;
   }
 }
+.portal.recovery {
+  max-width: 540px;
+  margin: 6vh auto;
+}
+.portal.recovery a {
+  color: var(--strong);
+  text-decoration: underline;
+}
+.portal label.preference {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+}
+.portal .preference input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+}
+.portal details summary {
+  cursor: pointer;
+  font: var(--label);
+  padding-block: 12px;
+}
+.portal .walk-name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.portal .analytics .summary {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+  row-gap: 16px;
+}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function verifyLive(browser, origin, db) {
+export async function verifyLive(browser, origin, db, linkFor, restart) {
   const errors = [];
   const url = origin + "/api/live";
   const post = (page, path, data) =>
@@ -154,7 +154,25 @@ export async function verifyLive(browser, origin, db) {
     ).status(),
     400,
   );
-  assert.equal((await post(other, "/register", credentials)).status(), 200);
+
+  assert.equal((await post(other, "/register", credentials)).status(), 202);
+  const { email, password } = credentials;
+  assert.equal(
+    (await post(other, "/login", { email, password })).status(),
+    403,
+  );
+  const token = new URL(linkFor(email, "verify"), origin).searchParams.get(
+    "verify",
+  );
+  assert.equal((await post(other, "/verify-email", { token })).status(), 200);
+  assert.equal(
+    (await post(other, "/login", { email, password })).status(),
+    200,
+  );
+  console.log(
+    "HTTP 202 registration, unverified login denial and email activation passed",
+  );
+
   const manage = (data) => post(admin, "/admin/studio", data);
   const period = {
     kind: "hours",
@@ -334,6 +352,38 @@ export async function verifyLive(browser, origin, db) {
     ).status(),
     409,
   );
+
+  await staff.locator("summary").filter({ hasText: "Add a walk-in" }).click();
+  await staff.getByLabel("Visitor name").fill("Sample visitor");
+  await staff.getByLabel("Contact (optional)").fill("5550123");
+  await button(staff, "Add to queue").click();
+  await staff.getByText("Sample visitor 5550123").waitFor();
+  await narrow(staff);
+  await staff.reload();
+  await button(staff, "Staff queue").click();
+  await staff.getByText("Sample visitor 5550123").waitFor();
+  await capture(staff, "walk-in");
+  assert.equal(
+    (await customer.request.get(url + "/admin/studio/analytics")).status(),
+    404,
+  );
+  await button(admin, "Administration").click();
+  await button(admin, "Analytics").first().click();
+  const report = await (
+    await admin.request.get(url + "/admin/studio/analytics")
+  ).json();
+  assert(report.queue.total >= 2);
+  await admin
+    .getByRole("heading", { name: "Queue entries · " + report.queue.total })
+    .waitFor();
+  await admin
+    .getByRole("heading", { name: "Bookings · " + report.bookings.total })
+    .waitFor();
+  await narrow(admin);
+  await capture(admin, "analytics");
+  console.log(
+    "Walk-in persistence, restricted analytics, booking and queue totals passed",
+  );
   await button(customer, "History").click();
   await customer.getByText("Ticket #2 · Completed").waitFor();
   await button(customer, "Account").click();
@@ -352,6 +402,12 @@ export async function verifyLive(browser, origin, db) {
   assert.equal((await customer.request.get(url + "/me")).status(), 401);
   await narrow(customer);
   await capture(customer, "signin");
+  // A fresh server gives this independent account scenario its own rate-limit window.
+  await staff.close();
+  await admin.close();
+  await other.close();
+  const app = await restart();
+  await customer.goto(app + "/app");
   await customer
     .getByRole("link", { name: "Create an account" })
     .press("Enter");
@@ -363,7 +419,25 @@ export async function verifyLive(browser, origin, db) {
   await customer.getByText("Enter the same password again.").waitFor();
   await customer.locator("input[name=confirmation]").fill("local-test-only");
   await button(customer, "Create account").click();
-  await button(customer, "Appointments").waitFor();
+  await customer.getByText(/check your email to verify/i).waitFor();
+  await capture(customer, "registration");
+  const guest = "guest@example.test";
+  const verification = app + linkFor(guest, "verify");
+  await customer.goto(verification);
+  await button(customer, "Verify email").click();
+  await customer.getByText(/Email verified/).waitFor();
+  await capture(customer, "verified");
+  await customer.goto(verification);
+  await button(customer, "Verify email").click();
+  await customer.getByText(/invalid or has expired/).waitFor();
+  async function signIn(pass) {
+    await customer.goto(app + "/app");
+    await customer.locator("input[name=email]").fill(guest);
+    await customer.locator("input[name=password]").fill(pass);
+    await button(customer, "Sign in").click();
+    await button(customer, "Appointments").waitFor();
+  }
+  await signIn("local-test-only");
   assert.equal(await button(customer, "Administration").count(), 0);
   await customer.reload();
   await button(customer, "Account").click();
@@ -371,6 +445,47 @@ export async function verifyLive(browser, origin, db) {
     .getByRole("heading", { name: "Test guest", exact: true })
     .waitFor();
   await customer.getByText("guest@example.test").waitFor();
+
+  await customer.getByLabel("Full name").fill("Updated guest");
+  await customer.getByLabel("Phone").fill("5550123456");
+  await button(customer, "Save profile").click();
+  await customer.getByText("Profile saved.").waitFor();
+  const reminders = customer.getByLabel("Queue reminders");
+  const initial = await reminders.isChecked();
+  await reminders.click();
+  await button(customer, "Save preferences").click();
+  await customer.getByText("Preferences saved.").waitFor();
+  await customer.reload();
+  await button(customer, "Account").click();
+  await customer.getByRole("heading", { name: "Updated guest" }).waitFor();
+  assert.equal(await customer.getByLabel("Phone").inputValue(), "5550123456");
+  assert.equal(await reminders.isChecked(), !initial);
+  await narrow(customer);
+  await capture(customer, "profile");
+  await customer.getByLabel("Current password").fill("invalid-password");
+  await customer.getByLabel("New password").fill("new-test-password");
+  await button(customer, "Update password").click();
+  await customer.getByText("Current password is incorrect.").waitFor();
+  await customer.getByLabel("Current password").fill("local-test-only");
+  await button(customer, "Update password").click();
+  await button(customer, "Sign in").waitFor();
+  await signIn("new-test-password");
+  await button(customer, "Sign out").click();
+  await customer.getByText("Forgot password?").click();
+  await customer.getByLabel("Account email").fill(guest);
+  await button(customer, "Request a reset link").click();
+  await customer.getByText(/eligible account/).waitFor();
+  const reset = app + linkFor(guest, "reset");
+  await customer.goto(reset);
+  await customer.getByLabel("New password").fill("recovered-password");
+  await customer.getByLabel("Confirm password").fill("recovered-password");
+  await button(customer, "Reset password").click();
+  await customer.getByText(/reset successfully/).waitFor();
+  await capture(customer, "recovered");
+  await signIn("recovered-password");
+  console.log(
+    "Live registration, single-use verification, profile and preferences after reload, password change and recovery passed",
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Browser booking, reload, check-in, live serving, completion, stale action and logout passed",

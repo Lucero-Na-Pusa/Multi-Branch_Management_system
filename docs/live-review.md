@@ -4,7 +4,7 @@ See the [dashboard guide](dashboard-guide.md) for the live screens and remaining
 
 ## Try the live workflow
 
-Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply both migrations. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
+Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-directory) with a fresh local database. Apply all migrations. For real email delivery, configure RESEND_API_KEY, RESEND_FROM and APP_BASE_URL on the server. Use the public app origin without a trailing slash. Open [the application](http://127.0.0.1:3000/app) in three separate browser profiles. Tabs in one profile share a session.
 
 1. Sign in as the demo administrator. Under Administration add a branch, service and opening period later today. Assign the demo staff account. Reload to verify persistence.
 2. Sign in as the demo customer or register. Choose the service and date. Select an available time, review the details and choose **Confirm booking**. Check in on the appointment date.
@@ -22,11 +22,16 @@ Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-direct
 
 ## API summary
 
-Routes use the prefix `/api/live`. Send JSON and `X-Pila: 1` on POST. The session identifies the user. Responses include 400 for invalid fields, 401 for missing sessions, 403 for invalid request headers, 404 for unavailable records, 409 for conflicts and 429 for login throttling.
+Routes use the prefix `/api/live`. Send JSON and `X-Pila: 1` on POST and PATCH. The session identifies the user. Responses include 400 for invalid fields, 401 for missing sessions, 403 for invalid request headers, 404 for unavailable records, 409 for conflicts and 429 for login throttling.
 
 | Method and path | Input or result |
 | --- | --- |
-| POST /register, /login | Email and password plus name for registration. Sets a session cookie. |
+| POST /register, /login | Login sets a session cookie. Registration takes a name, email and password and returns 202 pending verification. |
+| POST /verify-email, /forgot-password, /reset-password | Verification accepts a token, recovery accepts an email, reset accepts a token and password. |
+| GET /profile, PATCH /profile | Read account details or save name and phone. |
+| PATCH /profile/preferences, /profile/password | Save notification choices or change the password and revoke sessions. |
+| POST /queue/:branchId/walk-ins | Staff submit branchServiceId, name and optional contact. |
+| GET /admin/:org/analytics | All-time organization, branch and service totals. |
 | GET /me, POST /logout | Current identity, memberships and assignments. Logout revokes the session. |
 | GET /slots | Query by branchServiceId and date (YYYY-MM-DD). Returns UTC instants. |
 | GET /bookings | Own visits, ticket status and count ahead when waiting. |

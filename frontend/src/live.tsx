@@ -1,3 +1,4 @@
+import { AccountForms, Recovery, WalkIn, recoveryMode } from "./liveFeatures";
 import { Summary, Pending } from "./liveSummary";
 import { api, useRead, type Action } from "./liveApi";
 import { useEffect, useState } from "react";
@@ -30,6 +31,8 @@ type User = Place & {
 type Entry = {
   id: string;
   queueNumber: number;
+  walkInName?: string;
+  walkInContact?: string;
   status: string;
   branchService: { service: { name: string } };
 };
@@ -81,6 +84,8 @@ function App() {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
   }, [dark]);
   const [version, refresh] = useState(0);
+  const [notice, notify] = useState("");
+  const [displayName, rename] = useState("");
   const [auth, setAuth] = useState(0);
   const { value: user, error: loadError } = useRead<User | null>("/me", auth);
   const [register, toggle] = useState(false);
@@ -92,8 +97,10 @@ function App() {
     setBusy(true);
     setError("");
     try {
-      await api(path, body);
+      const result = await api<{ message?: string }>(path, body);
+      notify(result.message ?? "");
       if (["/login", "/logout", "/register"].includes(path)) {
+        rename("");
         toggle(false);
         select("Appointments");
         setAuth((a) => a + 1);
@@ -126,6 +133,7 @@ function App() {
         ?.focus({ preventScroll: true });
     }
   }, [user, tab]);
+  if (recoveryMode) return <Recovery />;
   if (user === null)
     return (
       <AuthPreview
@@ -134,9 +142,11 @@ function App() {
         register={register}
         live={{
           submit: act,
+          notice,
           busy,
           error,
           switchMode: () => {
+            notify("");
             toggle(!register);
             setError("");
           },
@@ -165,7 +175,7 @@ function App() {
         </a>
         {user ? (
           <div className="row">
-            <span>{user.name}</span>
+            <span>{displayName || user.name}</span>
             <button className="quiet" onClick={() => act("/logout", {})}>
               <LogOut />
               Sign out
@@ -207,10 +217,10 @@ function App() {
                 <section className="panel stack">
                   <div className="row">
                     <span className="avatar">
-                      {user.name.slice(0, 1).toUpperCase()}
+                      {(displayName || user.name).slice(0, 1).toUpperCase()}
                     </span>
                     <div>
-                      <h2>{user.name}</h2>
+                      <h2>{displayName || user.name}</h2>
                       <p>{user.email}</p>
                     </div>
                   </div>
@@ -222,9 +232,7 @@ function App() {
                   {staff.map(({ branch }) => (
                     <p key={branch.id}>Assigned to {branch.name}</p>
                   ))}
-                  <p>
-                    Contact your administrator to change your account details.
-                  </p>
+                  <AccountForms rename={rename} />
                   <div className="between">
                     <h3>Appearance</h3>
                     <button aria-pressed={dark} onClick={theme}>
@@ -665,7 +673,14 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
   const path = "/queue/" + encodeURIComponent(branch.id);
   const { value, error, retry } = useRead<Entry[]>(path, version, true);
   const matches = value?.filter((e) =>
-    ("#" + e.queueNumber + " " + e.branchService.service.name)
+    (
+      "#" +
+      e.queueNumber +
+      " " +
+      e.branchService.service.name +
+      " " +
+      (e.walkInName ?? "")
+    )
       .toLowerCase()
       .includes(query.toLowerCase().trim()),
   );
@@ -680,6 +695,7 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
           }}
         />
       )}
+      <WalkIn branch={branch.id} act={act} />{" "}
       <label>
         Find a ticket
         <input
@@ -701,6 +717,11 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
             <strong>
               #{e.queueNumber} · {e.branchService.service.name} ·{" "}
               {label(e.status)}
+              {e.walkInName && (
+                <small className="walk-name">
+                  {e.walkInName} {e.walkInContact}
+                </small>
+              )}
             </strong>
             <div
               className="row"

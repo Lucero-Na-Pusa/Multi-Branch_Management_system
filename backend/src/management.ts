@@ -95,6 +95,142 @@ management.get("/admin/:org", async (req, res) => {
       })),
   );
 });
+
+management.get("/admin/:org/analytics", async (req, res) => {
+  const organizationId = req.params.org;
+  const userId = res.locals.uid;
+
+  // Verify that the requester is an administrator.
+  await db.organization.findUniqueOrThrow({
+    where: access(organizationId, userId),
+    select: { id: true },
+  });
+
+  const bookingStatuses = [
+    "PENDING",
+    "CONFIRMED",
+    "CANCELLED",
+    "COMPLETED",
+  ] as const;
+
+  const queueStatuses = [
+    "WAITING",
+    "SERVING",
+    "COMPLETED",
+    "SKIPPED",
+    "CANCELLED",
+  ] as const;
+
+  // Retrieve status totals and branch data.
+  const [
+    bookingCounts,
+    queueCounts,
+    branches,
+  ] = await Promise.all([
+    Promise.all(
+      bookingStatuses.map(async (status) => ({
+        status,
+        count: await db.booking.count({
+          where: {
+            status,
+            branchService: {
+              branch: { organizationId },
+            },
+          },
+        }),
+      })),
+    ),
+
+    Promise.all(
+      queueStatuses.map(async (status) => ({
+        status,
+        count: await db.queueEntry.count({
+          where: {
+            status,
+            branch: { organizationId },
+          },
+        }),
+      })),
+    ),
+
+    db.branch.findMany({
+      where: { organizationId },
+      orderBy: { name: "asc" },
+      select: {
+        id: true,
+        name: true,
+        branchServices: {
+          where: {
+            service: { organizationId },
+          },
+          select: {
+            service: {
+              select: { id: true, name: true },
+            },
+            _count: {
+              select: {
+                bookings: true,
+                queueEntries: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+  ]);
+
+  // Calculate totals for each branch and service.
+  const serviceTotals = new Map<
+    string,
+    { serviceId: string; name: string; bookings: number }
+  >();
+
+  const branchTotals = branches.map((branch) => {
+    let bookings = 0;
+    let queueEntries = 0;
+
+    for (const offer of branch.branchServices) {
+      bookings += offer._count.bookings;
+      queueEntries += offer._count.queueEntries;
+
+      const serviceId = offer.service.id;
+      const existing = serviceTotals.get(serviceId);
+
+      serviceTotals.set(serviceId, {
+        serviceId,
+        name: offer.service.name,
+        bookings:
+          (existing?.bookings ?? 0) + offer._count.bookings,
+      });
+    }
+
+    return {
+      id: branch.id,
+      name: branch.name,
+      bookings,
+      queueEntries,
+    };
+  });
+
+  const total = (items: { count: number }[]) =>
+    items.reduce((sum, item) => sum + item.count, 0);
+
+  res.json({
+    bookings: {
+      total: total(bookingCounts),
+      byStatus: bookingCounts,
+    },
+    queue: {
+      total: total(queueCounts),
+      byStatus: queueCounts,
+    },
+    branches: branchTotals,
+    services: [...serviceTotals.values()].sort(
+      (a, b) => b.bookings - a.bookings,
+    ),
+  });
+});
+
 management.post("/admin/:org", async (req, res) => {
   const data = change.parse(req.body);
   const organizationId = req.params.org;

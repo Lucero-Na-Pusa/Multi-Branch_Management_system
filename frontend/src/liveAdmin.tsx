@@ -1,3 +1,4 @@
+import { Analytics } from "./liveFeatures";
 import { useState } from "react";
 import { Summary, Pending } from "./liveSummary";
 import { useRead, type Action } from "./liveApi";
@@ -161,6 +162,7 @@ export function Admin({
             "Branches",
             "Services & hours",
             "Users & staff",
+            "Analytics",
           ].map((name) => (
             <button
               key={name}
@@ -175,6 +177,7 @@ export function Admin({
             </button>
           ))}
         </div>
+        {page === "Analytics" && <Analytics path={path + "/analytics"} />}
         {page === "Organization" &&
           editor("organization", { name: value.name })}
         {page === "Branches" && (
@@ -183,7 +186,7 @@ export function Admin({
             {editor("branch", { name: "", address: "" })}
           </>
         )}
-        {page !== "Organization" && (
+        {page !== "Analytics" && page !== "Organization" && (
           <label>
             Find a branch
             <input
@@ -194,11 +197,12 @@ export function Admin({
             />
           </label>
         )}
-        {page !== "Organization" && !branches.length && (
-          <p role="status">No branches found.</p>
-        )}
+        {page !== "Analytics" &&
+          page !== "Organization" &&
+          !branches.length && <p role="status">No branches found.</p>}
       </section>
-      {page !== "Organization" &&
+      {page !== "Analytics" &&
+        page !== "Organization" &&
         branches.map((b) => (
           <section className="panel stack" key={b.id}>
             <h2>{b.name}</h2>
