@@ -2,7 +2,11 @@ import { notify, midnight, manilaDate } from "./operations.js";
 import { Router } from "express";
 import { z } from "zod";
 import db from "./config/database.js";
-import { lockBranch } from "./appointments.js";
+import { lockBranch, openingTime, weekdayOf } from "./appointments.js";
+import type {
+  Prisma,
+  BranchOperatingHour,
+} from "../generated/prisma/client.js";
 
 export const management = Router();
 const text = z.string().trim().min(1).max(120);
@@ -76,6 +80,43 @@ const change = z.discriminatedUnion("kind", [
     id: text,
   }),
 ]);
+type Period = Pick<BranchOperatingHour, "weekday" | "opensAt" | "closesAt">;
+
+// Called under the same branch lock as booking creation. Only visits covered
+// by the old period can lose coverage when this one period changes.
+async function displacesVisit(
+  tx: Prisma.TransactionClient,
+  branchId: string,
+  id: string,
+  replacement?: Period,
+) {
+  const old = await tx.branchOperatingHour.findUniqueOrThrow({
+    where: { id, branchId },
+  });
+  const visits = await tx.booking.findMany({
+    where: {
+      branchService: { branchId },
+      status: { in: ["PENDING", "CONFIRMED"] },
+      scheduledAt: { gte: midnight(manilaDate(new Date())) },
+    },
+    select: {
+      scheduledAt: true,
+      branchService: { select: { durationMinutes: true } },
+    },
+  });
+  return visits.some(({ scheduledAt, branchService }) => {
+    const date = manilaDate(scheduledAt);
+    const day = weekdayOf(date);
+    const end = +scheduledAt + branchService.durationMinutes * 60000;
+    const covers = (period: Period) =>
+      period.weekday === day &&
+      +scheduledAt >= openingTime(date, period.opensAt) &&
+      end <= openingTime(date, period.closesAt);
+    return covers(old) && (!replacement || !covers(replacement));
+  });
+}
+const hoursConflict = "Resolve active bookings before changing these hours.";
+
 const access = (id: string, userId: string) => ({
   id,
   memberships: { some: { userId, role: "ADMIN" as const } },
@@ -426,6 +467,7 @@ management.post("/admin/:org", async (req, res) => {
           await tx.branchStaffAssignment.delete({ where });
           break;
         case "hours":
+          if (await displacesVisit(tx, branchId, data.id)) return hoursConflict;
           await tx.branchOperatingHour.delete({ where });
           break;
         case "offer":
@@ -450,6 +492,8 @@ management.post("/admin/:org", async (req, res) => {
       )
         return "Choose a non-overlapping opening period.";
       const period = { branchId, weekday, opensAt, closesAt };
+      if (id && (await displacesVisit(tx, branchId, id, period)))
+        return hoursConflict;
       if (id)
         await tx.branchOperatingHour.update({
           where: { id, branchId },
