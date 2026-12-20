@@ -77,9 +77,14 @@ async function stop() {
 }
 async function start(production = false, origin) {
   await stop();
+  if (production && process.env.PILA_RELEASE_BACKEND)
+    console.log("Starting packaged backend in production mode");
   appOrigin = origin ?? (production ? "https://pila.test" : "http://pila.test");
   server = spawn(process.execPath, ["build/src/server.js"], {
-    cwd: backend,
+    cwd:
+      production && process.env.PILA_RELEASE_BACKEND
+        ? process.env.PILA_RELEASE_BACKEND
+        : backend,
     env: {
       ...process.env,
       DATABASE_URL: connection.href,

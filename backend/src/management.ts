@@ -8,6 +8,14 @@ const text = z.string().trim().min(1).max(120);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const change = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("organization"), name: text }),
+  z.strictObject({ kind: z.literal("createOrganization"), name: text }),
+  z.strictObject({ kind: z.literal("deleteOrganization"), confirmation: text }),
+  z.strictObject({
+    kind: z.literal("member"),
+    existing: z.boolean(),
+    email: z.email().toLowerCase(),
+    role: z.enum(["ADMIN", "STAFF", "REMOVE"]),
+  }),
   z.strictObject({
     kind: z.literal("branch"),
     id: text.optional(),
@@ -61,6 +69,13 @@ management.get("/admin/:org", async (req, res) => {
         where: access(req.params.org, res.locals.uid),
         select: {
           name: true,
+          memberships: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              role: true,
+              user: { select: { name: true, email: true } },
+            },
+          },
           branches: {
             orderBy: { name: "asc" },
             select: {
@@ -122,11 +137,7 @@ management.get("/admin/:org/analytics", async (req, res) => {
   ] as const;
 
   // Retrieve status totals and branch data.
-  const [
-    bookingCounts,
-    queueCounts,
-    branches,
-  ] = await Promise.all([
+  const [bookingCounts, queueCounts, branches] = await Promise.all([
     Promise.all(
       bookingStatuses.map(async (status) => ({
         status,
@@ -199,8 +210,7 @@ management.get("/admin/:org/analytics", async (req, res) => {
       serviceTotals.set(serviceId, {
         serviceId,
         name: offer.service.name,
-        bookings:
-          (existing?.bookings ?? 0) + offer._count.bookings,
+        bookings: (existing?.bookings ?? 0) + offer._count.bookings,
       });
     }
 
@@ -235,15 +245,73 @@ management.post("/admin/:org", async (req, res) => {
   const data = change.parse(req.body);
   const organizationId = req.params.org;
   const conflict = await db.$transaction(async (tx) => {
-    await tx.organization.findUniqueOrThrow({
+    // Serialize membership and lifecycle writes, then recheck the caller's role.
+    await tx.$queryRaw`SELECT id FROM "Organization" WHERE id=${organizationId} FOR UPDATE`;
+    const org = await tx.organization.findUniqueOrThrow({
       where: access(organizationId, res.locals.uid),
     });
+    if (data.kind === "createOrganization") {
+      const created = await tx.organization.create({
+        data: {
+          name: data.name,
+          memberships: { create: { userId: res.locals.uid, role: "ADMIN" } },
+        },
+        select: { id: true },
+      });
+      return { organizationId: created.id };
+    }
+    if (data.kind === "deleteOrganization") {
+      if (data.confirmation !== org.name)
+        return "Enter the current organization name to delete it.";
+      if (await tx.branch.count({ where: { organizationId } }))
+        return "Remove all branches first. Booking and queue history must be retained.";
+      if (
+        await tx.organizationMembership.count({
+          where: { organizationId, userId: { not: res.locals.uid } },
+        })
+      )
+        return "Remove other members before deleting the organization.";
+      await tx.organization.delete({ where: { id: organizationId } });
+      return { organizationId: null };
+    }
+    if (data.kind === "member") {
+      const user = await tx.user.findUniqueOrThrow({
+        where: { email: data.email, emailVerified: true },
+        select: { id: true },
+      });
+      if (user.id === res.locals.uid)
+        return "Another administrator must change your access.";
+      const where = {
+        organizationId_userId: { organizationId, userId: user.id },
+      };
+      if (!data.existing) {
+        if (data.role === "REMOVE") return "Choose a role.";
+        await tx.organizationMembership.create({
+          data: { organizationId, userId: user.id, role: data.role },
+        });
+        return;
+      }
+      if (data.role !== "STAFF") {
+        await tx.branchStaffAssignment.deleteMany({
+          where: { userId: user.id, branch: { organizationId } },
+        });
+      }
+      if (data.role === "REMOVE") {
+        await tx.organizationMembership.delete({ where });
+      } else {
+        await tx.organizationMembership.update({
+          where,
+          data: { role: data.role },
+        });
+      }
+      return;
+    }
     if (data.kind === "organization") {
       await tx.organization.update({
         where: { id: organizationId },
         data: { name: data.name },
       });
-      return;
+      return { organizationId };
     }
     if (data.kind === "branch" && !data.id) {
       await tx.branch.create({
@@ -265,7 +333,7 @@ management.post("/admin/:org", async (req, res) => {
     }
     if (data.kind === "staff") {
       const user = await tx.user.findUniqueOrThrow({
-        where: { email: data.email },
+        where: { email: data.email, emailVerified: true },
       });
       const member = await tx.organizationMembership.upsert({
         where: { organizationId_userId: { organizationId, userId: user.id } },
@@ -358,9 +426,9 @@ management.post("/admin/:org", async (req, res) => {
       });
     }
   });
-  if (conflict) {
+  if (typeof conflict === "string") {
     res.status(409).json({ error: conflict });
     return;
   }
-  res.json({ ok: true });
+  res.json({ ok: true, ...conflict });
 });

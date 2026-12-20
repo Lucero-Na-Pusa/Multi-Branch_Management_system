@@ -37,6 +37,7 @@ type Entry = {
   branchService: { service: { name: string } };
 };
 type Visit = {
+  branchServiceId: string;
   id: string;
   scheduledAt: string;
   status: string;
@@ -92,14 +93,24 @@ function App() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, select] = useState("Appointments");
+  const [organizationId, switchOrg] = useState("");
   const act: Action = async (path, body) => {
     if (busy) return false;
     setBusy(true);
     setError("");
     try {
-      const result = await api<{ message?: string }>(path, body);
+      const result = await api<{
+        message?: string;
+        organizationId?: string | null;
+      }>(path, body);
       notify(result.message ?? "");
+      if (result.organizationId !== undefined) {
+        switchOrg(result.organizationId ?? "");
+        if (!result.organizationId && admins.length <= 1) select("Account");
+        setAuth((a) => a + 1);
+      }
       if (["/login", "/logout", "/register"].includes(path)) {
+        switchOrg("");
         rename("");
         toggle(false);
         select("Appointments");
@@ -118,6 +129,9 @@ function App() {
     }
   };
   const admins = user?.memberships.filter((m) => m.role === "ADMIN") ?? [];
+  const currentOrg =
+    admins.find((m) => m.organization.id === organizationId)?.organization ??
+    admins[0]?.organization;
   const staff =
     user?.staffAssignments.filter((a) =>
       user.memberships.some(
@@ -262,14 +276,35 @@ function App() {
                   />
                 ))
               ) : (
-                admins.map(({ organization }) => (
-                  <Admin
-                    key={organization.id}
-                    org={organization.id}
-                    act={act}
-                    version={version}
-                  />
-                ))
+                currentOrg && (
+                  <>
+                    {admins.length > 1 && (
+                      <label>
+                        Manage organization
+                        <select
+                          value={currentOrg.id}
+                          onChange={(e) => {
+                            switchOrg(e.target.value);
+                            setError("");
+                          }}
+                        >
+                          {admins.map(({ organization: o }) => (
+                            <option value={o.id} key={o.id}>
+                              {o.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                    <Admin
+                      key={currentOrg.id}
+                      org={currentOrg.id}
+                      email={user.email}
+                      act={act}
+                      version={version}
+                    />
+                  </>
+                )
               )}
             </div>
           </div>
@@ -549,6 +584,16 @@ function Customer({
       )}
       <section className="stack visits">
         <h2>{history ? "Past and cancelled visits" : "My visits"}</h2>
+        {history && failed && (
+          <Pending
+            name="directory"
+            error="failed"
+            retry={() => {
+              fail(false);
+              reload((n) => n + 1);
+            }}
+          />
+        )}
         {!history && visits.value && (
           <div className="panel">
             <VisitCalendar
@@ -634,6 +679,30 @@ function Customer({
                   <small>
                     {v.ahead === 0 ? "Next in line" : v.ahead + " ahead of you"}
                   </small>
+                )}
+                {history && ["COMPLETED", "CANCELLED"].includes(v.status) && (
+                  <div>
+                    {list &&
+                    !options.some(
+                      (o) => o.service.branchServiceId === v.branchServiceId,
+                    ) ? (
+                      <small>
+                        This service is no longer available at this branch.
+                      </small>
+                    ) : (
+                      <button
+                        className="quiet"
+                        disabled={!list}
+                        onClick={() => {
+                          pick(v.branchServiceId);
+                          change(today());
+                          navigate("Appointments");
+                        }}
+                      >
+                        Book again
+                      </button>
+                    )}
+                  </div>
                 )}
                 {v.status === "CONFIRMED" &&
                   v.queueEntry?.status !== "SERVING" && (

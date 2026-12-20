@@ -3,7 +3,12 @@ import { useState } from "react";
 import { Summary, Pending } from "./liveSummary";
 import { useRead, type Action } from "./liveApi";
 type Item = { id: string };
+type Member = {
+  role: "ADMIN" | "STAFF";
+  user: { name: string; email: string };
+};
 type Store = {
+  memberships: Member[];
   name: string;
   branches: (Item & {
     name: string;
@@ -24,10 +29,12 @@ type Store = {
 type Kind = "organization" | "branch" | "offer" | "hours" | "staff";
 export function Admin({
   org,
+  email,
   act,
   version,
 }: {
   org: string;
+  email: string;
   act: Action;
   version: number;
 }) {
@@ -37,6 +44,7 @@ export function Admin({
   const { value, error, retry } = useRead<Store>(path, version);
   if (!value)
     return <Pending name="organization" error={error} retry={retry} />;
+  const blocked = value.branches.length > 0 || value.memberships.length > 1;
   const branches = value.branches.filter((b) =>
     [b.name, b.address]
       .join(" ")
@@ -180,6 +188,74 @@ export function Admin({
         {page === "Analytics" && <Analytics path={path + "/analytics"} />}
         {page === "Organization" &&
           editor("organization", { name: value.name })}
+        {page === "Organization" && (
+          <>
+            <form
+              className="row org-action"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void act(path, {
+                  kind: "createOrganization",
+                  name: new FormData(e.currentTarget).get("organization"),
+                });
+              }}
+            >
+              <label>
+                New organization
+                <input
+                  required
+                  maxLength={120}
+                  name="organization"
+                  placeholder="Organization name"
+                />
+              </label>
+              <button>Create organization</button>
+            </form>
+            <div className="stack org-action">
+              <h3>Delete organization</h3>
+              {blocked ? (
+                <p>
+                  Remove all branches and other members first. Branches with
+                  bookings or queue history must be retained.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    This permanently removes {value.name} and its service
+                    catalog. Your account stays active.
+                  </p>
+                  <form
+                    className="row"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (confirm("Permanently delete " + value.name + "?"))
+                        void act(path, {
+                          kind: "deleteOrganization",
+                          confirmation: new FormData(e.currentTarget).get(
+                            "confirmation",
+                          ),
+                        });
+                    }}
+                  >
+                    <label>
+                      Type {value.name} to confirm
+                      <input required name="confirmation" autoComplete="off" />
+                    </label>
+                    <button className="danger">Delete organization</button>
+                  </form>
+                </>
+              )}
+            </div>
+          </>
+        )}
+        {page === "Users & staff" && (
+          <Members
+            members={value.memberships}
+            email={email}
+            path={path}
+            act={act}
+          />
+        )}
         {page === "Branches" && (
           <>
             <h3>New branch</h3>
@@ -281,6 +357,111 @@ export function Admin({
             )}
           </section>
         ))}
+    </div>
+  );
+}
+
+function Members({
+  members,
+  email,
+  path,
+  act,
+}: {
+  members: Member[];
+  email: string;
+  path: string;
+  act: Action;
+}) {
+  return (
+    <div className="stack">
+      <h3>Organization access</h3>
+      <p>
+        Admins manage all branches and members. Staff need a branch assignment
+        to serve its queue.
+      </p>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          const role = form.get("role");
+          const address = String(form.get("email")).trim();
+          if (
+            role === "ADMIN" &&
+            !confirm(
+              "Give " + address + " administrator access to this organization?",
+            )
+          )
+            return;
+          void act(path, {
+            kind: "member",
+            existing: false,
+            email: address,
+            role,
+          });
+        }}
+      >
+        <label>
+          Member email
+          <input
+            type="email"
+            required
+            name="email"
+            placeholder="Verified account email"
+          />
+        </label>
+        <label>
+          Access level
+          <select name="role">
+            <option value="STAFF">Staff</option>
+            <option value="ADMIN">Admin</option>
+          </select>
+        </label>
+        <button>Add member</button>
+      </form>
+      {members.map((m) => {
+        const admin = m.role === "ADMIN";
+        const update = (role: string) => {
+          const impact =
+            role === "REMOVE"
+              ? "Remove this membership and its branch assignments?"
+              : admin
+                ? "Make this member staff and revoke admin access?"
+                : "Grant admin access and remove this member’s staff assignments?";
+          if (confirm(impact))
+            void act(path, {
+              kind: "member",
+              existing: true,
+              email: m.user.email,
+              role,
+            });
+        };
+        return (
+          <div className="between org-action" key={m.user.email}>
+            <div>
+              <strong>
+                {m.user.name} · {admin ? "Admin" : "Staff"}
+              </strong>
+              <p>{m.user.email}</p>
+            </div>
+            {email === m.user.email ? (
+              <small>Your account</small>
+            ) : (
+              <div className="row">
+                <button
+                  className="quiet"
+                  onClick={() => update(admin ? "STAFF" : "ADMIN")}
+                >
+                  {admin ? "Make staff" : "Make admin"}
+                </button>
+                <button className="quiet" onClick={() => update("REMOVE")}>
+                  Remove member
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

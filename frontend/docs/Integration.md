@@ -1,6 +1,6 @@
 # Step 10 · Pila and Lucero’s API
 
-The local integration branch starts from [Lucero’s dev commit 80fde1e](https://github.com/Lucero-Na-Pusa/Multi-Branch_Management_system/tree/80fde1ead07057fa0a676d430de54a82ada0bfe9). The upstream server has a root route and a health check. The directory route and page are local additions for review.
+The Express server serves the directory at `/directory` and the live, authenticated app at `/app`. Both use the same PostgreSQL database.
 
 ## Run the directory
 
@@ -66,3 +66,9 @@ Run the same database suite with `PILA_BROWSER=firefox` or `PILA_BROWSER=webkit`
 Set `PILA_TEST_HTTPS=1` with OpenSSL on PATH to run a production-mode registration, verification, sign-in and logout through a loopback TLS proxy. The test generates a temporary certificate in memory and accepts it only in an isolated browser context. It does not verify a public certificate or external email delivery.
 
 The suite intentionally simulates a mail outage. Expect a single password reset delivery error in the server output followed by the recovery assertions. It also reapplies migrations after writing data and checks concurrent reset requests and 20 simultaneous walk-ins.
+
+### Release rehearsal
+
+To test an extracted delivery artifact, install its backend dependencies with `npm ci --omit=dev` in its backend folder. Keep the matching frontend directory alongside it. Point `PILA_RELEASE_BACKEND` to the absolute path of that backend folder and enable `PILA_TEST_HTTPS=1` before running the directory suite from the source checkout. Only use a trusted local build. The production-mode tests then run the packaged server and assets against the disposable database and local inbox.
+
+A public deployment needs a hosting project, HTTPS origin, private PostgreSQL database, migration job and a verified mail sender. Set APP_BASE_URL, DATABASE_URL, RESEND_FROM and RESEND_API_KEY in the hosting environment. Run migrations with the full build dependencies available before starting the service. Do not seed a shared environment. Check health, registration, delivery to an approved test inbox, verification and reset on staging before a production rollout. Keep the previous artifact and a tested database backup available.

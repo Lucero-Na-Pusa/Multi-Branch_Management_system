@@ -1,3 +1,4 @@
+import { verifyOrganizations } from "./organizations.mjs";
 import assert from "node:assert/strict";
 export async function verifyLive(browser, origin, db, linkFor, restart) {
   const errors = [];
@@ -142,6 +143,16 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   console.log(
     "Sign-in, organization boundaries, branch CRUD and persistence passed",
   );
+  await verifyOrganizations({
+    admin,
+    staff,
+    customer,
+    post,
+    url,
+    button,
+    capture,
+    narrow,
+  });
   const other = await browser.newPage();
   const credentials = {
     email: "new@pila.example",
@@ -385,7 +396,31 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
     "Walk-in persistence, restricted analytics, booking and queue totals passed",
   );
   await button(customer, "History").click();
-  await customer.getByText("Ticket #2 · Completed").waitFor();
+  const completedVisit = customer
+    .locator("article")
+    .filter({ hasText: "Ticket #2 · Completed" });
+  await completedVisit.waitFor();
+  await capture(customer, "rebook");
+  await button(completedVisit, "Book again").click();
+  const service = customer.locator("#booking-service");
+  assert.equal(await service.inputValue(), "east-portrait");
+  await customer.locator("[type=date]").fill(date);
+  await button(customer, /9:00/i).first().click();
+  await button(customer, "Confirm booking").waitFor();
+  const countBefore = (await slots()).length;
+  await button(customer, "Confirm booking").click();
+  await customer.getByText("Visit booked.").waitFor();
+  await customer.reload();
+  await customer.getByText("Confirmed", { exact: true }).waitFor();
+  assert.equal((await slots()).length, countBefore - 1);
+  const saved = (
+    await (await customer.request.get(url + "/bookings")).json()
+  ).filter((v) => v.status === "CONFIRMED");
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].branchServiceId, "east-portrait");
+  console.log(
+    "History rebooking preserved the exact offering through confirmation and reload",
+  );
   await button(customer, "Account").click();
   await customer.getByText("customer@pila.example").waitFor();
   await button(customer, "Dark mode").click();

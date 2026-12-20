@@ -120,6 +120,7 @@ appointments.get("/bookings", async (_req, res) => {
       id: true,
       status: true,
       scheduledAt: true,
+      branchServiceId: true,
       branchService: {
         select: {
           branch: { select: { name: true } },
