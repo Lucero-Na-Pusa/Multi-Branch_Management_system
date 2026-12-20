@@ -11,11 +11,6 @@ function requiredEnv(name: string): string {
   return value;
 }
 
-const apiKey: string = requiredEnv("RESEND_API_KEY");
-const sender: string = requiredEnv("RESEND_FROM");
-
-const resend = new Resend(apiKey);
-
 interface EmailOptions {
   to: string;
   subject: string;
@@ -27,6 +22,11 @@ export async function sendEmail({
   subject,
   html,
 }: EmailOptions) {
+  const apiKey = requiredEnv("RESEND_API_KEY");
+  const sender = requiredEnv("RESEND_FROM");
+
+  const resend = new Resend(apiKey);
+
   const { data, error } = await resend.emails.send({
     from: sender,
     to,
