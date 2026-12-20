@@ -1,3 +1,6 @@
+import { verifyHttps } from "./https.mjs";
+import { verifyRecovery } from "./recovery.mjs";
+import { createServer } from "node:http";
 import { verifyLive } from "./live.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
@@ -6,7 +9,7 @@ import { once } from "node:events";
 
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { chromium } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 
 const backend = new URL("../../backend/", import.meta.url);
 const requireBackend = createRequire(new URL("package.json", backend));
@@ -34,21 +37,70 @@ const database = "pila_test_" + randomUUID().replaceAll("-", "");
 connection.pathname = "/" + database;
 const db = new Client({ connectionString: connection.href });
 let server, browser;
-await admin.connect();
-try {
-  await admin.query("CREATE DATABASE " + database);
-  await db.connect();
+const inbox = [];
+let rejectMail = false;
+let appOrigin = "http://pila.test";
+const mail = createServer(async (req, res) => {
+  if (req.method !== "POST" || req.url !== "/emails") {
+    res.writeHead(404).end();
+    return;
+  }
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  if (rejectMail) {
+    res.writeHead(503, { "Content-Type": "application/json" }).end(
+      JSON.stringify({
+        name: "application_error",
+        message: "Delivery unavailable",
+      }),
+    );
+    return;
+  }
+  inbox.push(JSON.parse(body));
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify({ id: randomUUID() }));
+});
+function linkFor(address, key) {
+  const message = inbox.findLast(
+    (m) => [m.to].flat().includes(address) && m.html.includes("?" + key + "="),
+  );
+  assert(message, "No test mail for " + address);
+  const link = new URL(message.html.match(/href="([^"]+)"/)[1]);
+  assert.equal(link.origin, appOrigin);
+  assert(link.searchParams.has(key));
+  return link.pathname + link.search;
+}
+async function stop() {
+  if (server && server.exitCode === null && server.pid) {
+    const exited = once(server, "exit");
+    server.kill();
+    await exited;
+  }
+}
+async function start(production = false, origin) {
+  await stop();
+  if (production && process.env.PILA_RELEASE_BACKEND)
+    console.log("Starting packaged backend in production mode");
+  appOrigin = origin ?? (production ? "https://pila.test" : "http://pila.test");
   server = spawn(process.execPath, ["build/src/server.js"], {
-    cwd: backend,
+    cwd:
+      production && process.env.PILA_RELEASE_BACKEND
+        ? process.env.PILA_RELEASE_BACKEND
+        : backend,
     env: {
       ...process.env,
       DATABASE_URL: connection.href,
+      RESEND_API_KEY: "test-only",
+      RESEND_FROM: "test@pila.example",
+      RESEND_BASE_URL: "http://127.0.0.1:" + mail.address().port,
+      NODE_ENV: production ? "production" : "test",
+      APP_BASE_URL: appOrigin,
       HOST: "127.0.0.1",
       PORT: "0",
     },
     stdio: ["ignore", "pipe", "inherit"],
   });
-  const origin = await new Promise((resolve, reject) => {
+  return await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.once("exit", () =>
       reject(new Error("Server exited during startup")),
@@ -58,6 +110,14 @@ try {
       if (url) resolve(url[0]);
     });
   });
+}
+await admin.connect();
+try {
+  await admin.query("CREATE DATABASE " + database);
+  await db.connect();
+  mail.listen(0, "127.0.0.1");
+  await once(mail, "listening");
+  const origin = await start();
   const endpoint = origin + "/api/directory";
   assert.deepEqual(
     await checkedJson(await fetch(origin + "/health"), "/health"),
@@ -84,7 +144,14 @@ try {
   assert.deepEqual(await checkedJson(unavailable), {
     error: "Directory unavailable",
   });
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+  const engine = { chromium, firefox, webkit }[
+    process.env.PILA_BROWSER ?? "chromium"
+  ];
+  assert(engine, "Choose chromium, firefox or webkit");
+  browser = await engine.launch({
+    executablePath: engine === chromium ? process.env.CHROME_PATH : undefined,
+  });
+  console.log("Testing", engine.name(), browser.version());
   const page = await browser.newPage();
   page.setDefaultTimeout(7000);
   const errors = [];
@@ -98,15 +165,61 @@ try {
       env: { ...process.env, DATABASE_URL: connection.href },
       stdio: "inherit",
     });
-  run(
-    "node_modules/prisma/build/index.js",
-    "migrate",
-    "deploy",
-    "--config",
-    "prisma7.config.ts",
-  );
+  const migrate = () =>
+    run(
+      "node_modules/prisma/build/index.js",
+      "migrate",
+      "deploy",
+      "--config",
+      "prisma7.config.ts",
+    );
+  migrate();
   await click("Try again");
   await page.getByText("No branches listed yet").waitFor();
+  const setupEmail = "operator@example.test";
+  const setupCall = (action, body) =>
+    fetch(origin + "/api/live/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Pila": "1" },
+      body: JSON.stringify(body),
+    });
+  assert.equal(
+    (
+      await setupCall("register", {
+        email: setupEmail,
+        name: "First owner",
+        password: "local-setup-password",
+      })
+    ).status,
+    202,
+  );
+  const setup = () => run("build/src/bootstrap.js", setupEmail, "First studio");
+  assert.throws(setup);
+  assert.equal(
+    (
+      await setupCall("verify-email", {
+        token: new URL(linkFor(setupEmail, "verify"), origin).searchParams.get(
+          "verify",
+        ),
+      })
+    ).status,
+    200,
+  );
+  setup();
+  assert.throws(setup);
+  const owner = await db.query(
+    `SELECT m.role, o.id FROM "OrganizationMembership" m JOIN "Organization" o ON m."organizationId"=o.id JOIN "User" u ON u.id=m."userId" WHERE u.email=$1`,
+    [setupEmail],
+  );
+  assert.deepEqual(
+    owner.rows.map((m) => m.role),
+    ["ADMIN"],
+  );
+  await db.query('DELETE FROM "Organization" WHERE id=$1', [owner.rows[0].id]);
+  await db.query('DELETE FROM "User" WHERE email=$1', [setupEmail]);
+  console.log(
+    "Unseeded first admin, verification guard and second bootstrap refusal passed",
+  );
   run("prisma/seed.mjs");
   run("prisma/seed.mjs");
   const accounts = await db.query(`SELECT email, role, "branchId" FROM "User" u
@@ -200,16 +313,24 @@ try {
   await page.reload();
   await page.getByText("East Annex").waitFor();
   assert.deepEqual(errors, []);
-  await verifyLive(browser, origin, db);
+  await verifyLive(browser, origin, db, linkFor, start, inbox);
+  migrate();
+  if (process.env.PILA_TEST_HTTPS === "1")
+    await verifyHttps(browser, start, linkFor);
+  await verifyRecovery(
+    db,
+    linkFor,
+    () => start(true),
+    (value) => {
+      rejectMail = value;
+    },
+  );
   console.log(
     "PostgreSQL, directory API, browser search, details, refresh and recovery passed",
   );
 } finally {
-  if (server && server.exitCode === null && server.pid) {
-    const exited = once(server, "exit");
-    server.kill();
-    await exited;
-  }
+  mail.close();
+  await stop();
   await browser?.close();
   await db.end();
   try {

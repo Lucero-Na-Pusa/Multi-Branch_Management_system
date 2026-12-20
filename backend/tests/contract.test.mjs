@@ -59,3 +59,35 @@ test("seed refuses unsafe targets before connecting", () => {
     assert.match(result.stderr, /Seed requires a local/);
   }
 });
+
+test("production requires an HTTPS origin without a path or embedded credentials", () => {
+  for (const base of [
+    "",
+    "http://pila.test",
+    "https://pila.test/path",
+    "https://name@pila.test",
+    "https://pila.test?x=1",
+    "https://pila.test/",
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e", 'await import("./build/src/live.js")'],
+      {
+        env: {
+          ...process.env,
+          NODE_ENV: "production",
+          APP_BASE_URL: base,
+          DATABASE_URL: "postgresql://localhost/unused",
+        },
+        encoding: "utf8",
+        timeout: 15000,
+      },
+    );
+    if (base === "https://pila.test/")
+      assert.equal(result.status, 0, result.stderr);
+    else {
+      assert.equal(result.status, 1);
+      assert.match(result.stderr, /APP_BASE_URL|Invalid URL/);
+    }
+  }
+});

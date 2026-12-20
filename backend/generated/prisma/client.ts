@@ -101,3 +101,8 @@ export type Session = Prisma.SessionModel
  * 
  */
 export type AccountToken = Prisma.AccountTokenModel
+/**
+ * Model Notice
+ *
+ */
+export type Notice = Prisma.NoticeModel

@@ -27,10 +27,14 @@ export type AggregateBranch = {
 }
 
 export type BranchAvgAggregateOutputType = {
+  cancelMinutes: number | null
+  graceMinutes: number | null
   nextQueueNumber: number | null
 }
 
 export type BranchSumAggregateOutputType = {
+  cancelMinutes: number | null
+  graceMinutes: number | null
   nextQueueNumber: number | null
 }
 
@@ -40,6 +44,8 @@ export type BranchMinAggregateOutputType = {
   name: string | null
   address: string | null
   contactNumber: string | null
+  cancelMinutes: number | null
+  graceMinutes: number | null
   nextQueueNumber: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -51,6 +57,8 @@ export type BranchMaxAggregateOutputType = {
   name: string | null
   address: string | null
   contactNumber: string | null
+  cancelMinutes: number | null
+  graceMinutes: number | null
   nextQueueNumber: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -62,6 +70,9 @@ export type BranchCountAggregateOutputType = {
   name: number
   address: number
   contactNumber: number
+  closedDates: number
+  cancelMinutes: number
+  graceMinutes: number
   nextQueueNumber: number
   createdAt: number
   updatedAt: number
@@ -70,10 +81,14 @@ export type BranchCountAggregateOutputType = {
 
 
 export type BranchAvgAggregateInputType = {
+  cancelMinutes?: true
+  graceMinutes?: true
   nextQueueNumber?: true
 }
 
 export type BranchSumAggregateInputType = {
+  cancelMinutes?: true
+  graceMinutes?: true
   nextQueueNumber?: true
 }
 
@@ -83,6 +98,8 @@ export type BranchMinAggregateInputType = {
   name?: true
   address?: true
   contactNumber?: true
+  cancelMinutes?: true
+  graceMinutes?: true
   nextQueueNumber?: true
   createdAt?: true
   updatedAt?: true
@@ -94,6 +111,8 @@ export type BranchMaxAggregateInputType = {
   name?: true
   address?: true
   contactNumber?: true
+  cancelMinutes?: true
+  graceMinutes?: true
   nextQueueNumber?: true
   createdAt?: true
   updatedAt?: true
@@ -105,6 +124,9 @@ export type BranchCountAggregateInputType = {
   name?: true
   address?: true
   contactNumber?: true
+  closedDates?: true
+  cancelMinutes?: true
+  graceMinutes?: true
   nextQueueNumber?: true
   createdAt?: true
   updatedAt?: true
@@ -203,6 +225,9 @@ export type BranchGroupByOutputType = {
   name: string
   address: string
   contactNumber: string | null
+  closedDates: string[]
+  cancelMinutes: number
+  graceMinutes: number
   nextQueueNumber: number
   createdAt: Date
   updatedAt: Date
@@ -237,6 +262,9 @@ export type BranchWhereInput = {
   name?: Prisma.StringFilter<"Branch"> | string
   address?: Prisma.StringFilter<"Branch"> | string
   contactNumber?: Prisma.StringNullableFilter<"Branch"> | string | null
+  closedDates?: Prisma.StringNullableListFilter<"Branch">
+  cancelMinutes?: Prisma.IntFilter<"Branch"> | number
+  graceMinutes?: Prisma.IntFilter<"Branch"> | number
   nextQueueNumber?: Prisma.IntFilter<"Branch"> | number
   createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
@@ -253,6 +281,9 @@ export type BranchOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   address?: Prisma.SortOrder
   contactNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  closedDates?: Prisma.SortOrder
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -272,6 +303,9 @@ export type BranchWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"Branch"> | string
   address?: Prisma.StringFilter<"Branch"> | string
   contactNumber?: Prisma.StringNullableFilter<"Branch"> | string | null
+  closedDates?: Prisma.StringNullableListFilter<"Branch">
+  cancelMinutes?: Prisma.IntFilter<"Branch"> | number
+  graceMinutes?: Prisma.IntFilter<"Branch"> | number
   nextQueueNumber?: Prisma.IntFilter<"Branch"> | number
   createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
@@ -288,6 +322,9 @@ export type BranchOrderByWithAggregationInput = {
   name?: Prisma.SortOrder
   address?: Prisma.SortOrder
   contactNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  closedDates?: Prisma.SortOrder
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -307,6 +344,9 @@ export type BranchScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Branch"> | string
   address?: Prisma.StringWithAggregatesFilter<"Branch"> | string
   contactNumber?: Prisma.StringNullableWithAggregatesFilter<"Branch"> | string | null
+  closedDates?: Prisma.StringNullableListFilter<"Branch">
+  cancelMinutes?: Prisma.IntWithAggregatesFilter<"Branch"> | number
+  graceMinutes?: Prisma.IntWithAggregatesFilter<"Branch"> | number
   nextQueueNumber?: Prisma.IntWithAggregatesFilter<"Branch"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Branch"> | Date | string
@@ -317,6 +357,9 @@ export type BranchCreateInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -333,6 +376,9 @@ export type BranchUncheckedCreateInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -347,6 +393,9 @@ export type BranchUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -363,6 +412,9 @@ export type BranchUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -378,6 +430,9 @@ export type BranchCreateManyInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -388,6 +443,9 @@ export type BranchUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -399,6 +457,9 @@ export type BranchUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -414,18 +475,31 @@ export type BranchOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
 }
 
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
+}
+
 export type BranchCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   organizationId?: Prisma.SortOrder
   name?: Prisma.SortOrder
   address?: Prisma.SortOrder
   contactNumber?: Prisma.SortOrder
+  closedDates?: Prisma.SortOrder
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type BranchAvgOrderByAggregateInput = {
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
 }
 
@@ -435,6 +509,8 @@ export type BranchMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   address?: Prisma.SortOrder
   contactNumber?: Prisma.SortOrder
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -446,12 +522,16 @@ export type BranchMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   address?: Prisma.SortOrder
   contactNumber?: Prisma.SortOrder
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type BranchSumOrderByAggregateInput = {
+  cancelMinutes?: Prisma.SortOrder
+  graceMinutes?: Prisma.SortOrder
   nextQueueNumber?: Prisma.SortOrder
 }
 
@@ -500,6 +580,15 @@ export type BranchUncheckedUpdateManyWithoutOrganizationNestedInput = {
   update?: Prisma.BranchUpdateWithWhereUniqueWithoutOrganizationInput | Prisma.BranchUpdateWithWhereUniqueWithoutOrganizationInput[]
   updateMany?: Prisma.BranchUpdateManyWithWhereWithoutOrganizationInput | Prisma.BranchUpdateManyWithWhereWithoutOrganizationInput[]
   deleteMany?: Prisma.BranchScalarWhereInput | Prisma.BranchScalarWhereInput[]
+}
+
+export type BranchCreateclosedDatesInput = {
+  set: string[]
+}
+
+export type BranchUpdateclosedDatesInput = {
+  set?: string[]
+  push?: string | string[]
 }
 
 export type IntFieldUpdateOperationsInput = {
@@ -571,6 +660,9 @@ export type BranchCreateWithoutOrganizationInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -585,6 +677,9 @@ export type BranchUncheckedCreateWithoutOrganizationInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -629,6 +724,9 @@ export type BranchScalarWhereInput = {
   name?: Prisma.StringFilter<"Branch"> | string
   address?: Prisma.StringFilter<"Branch"> | string
   contactNumber?: Prisma.StringNullableFilter<"Branch"> | string | null
+  closedDates?: Prisma.StringNullableListFilter<"Branch">
+  cancelMinutes?: Prisma.IntFilter<"Branch"> | number
+  graceMinutes?: Prisma.IntFilter<"Branch"> | number
   nextQueueNumber?: Prisma.IntFilter<"Branch"> | number
   createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
@@ -639,6 +737,9 @@ export type BranchCreateWithoutStaffAssignmentsInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -654,6 +755,9 @@ export type BranchUncheckedCreateWithoutStaffAssignmentsInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -683,6 +787,9 @@ export type BranchUpdateWithoutStaffAssignmentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -698,6 +805,9 @@ export type BranchUncheckedUpdateWithoutStaffAssignmentsInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -711,6 +821,9 @@ export type BranchCreateWithoutOperatingHoursInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -726,6 +839,9 @@ export type BranchUncheckedCreateWithoutOperatingHoursInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -755,6 +871,9 @@ export type BranchUpdateWithoutOperatingHoursInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -770,6 +889,9 @@ export type BranchUncheckedUpdateWithoutOperatingHoursInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -783,6 +905,9 @@ export type BranchCreateWithoutBranchServicesInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -798,6 +923,9 @@ export type BranchUncheckedCreateWithoutBranchServicesInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -827,6 +955,9 @@ export type BranchUpdateWithoutBranchServicesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -842,6 +973,9 @@ export type BranchUncheckedUpdateWithoutBranchServicesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -855,6 +989,9 @@ export type BranchCreateWithoutQueueEntriesInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -870,6 +1007,9 @@ export type BranchUncheckedCreateWithoutQueueEntriesInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -899,6 +1039,9 @@ export type BranchUpdateWithoutQueueEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -914,6 +1057,9 @@ export type BranchUncheckedUpdateWithoutQueueEntriesInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -927,6 +1073,9 @@ export type BranchCreateManyOrganizationInput = {
   name: string
   address: string
   contactNumber?: string | null
+  closedDates?: Prisma.BranchCreateclosedDatesInput | string[]
+  cancelMinutes?: number
+  graceMinutes?: number
   nextQueueNumber?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -937,6 +1086,9 @@ export type BranchUpdateWithoutOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -951,6 +1103,9 @@ export type BranchUncheckedUpdateWithoutOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -965,6 +1120,9 @@ export type BranchUncheckedUpdateManyWithoutOrganizationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   address?: Prisma.StringFieldUpdateOperationsInput | string
   contactNumber?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  closedDates?: Prisma.BranchUpdateclosedDatesInput | string[]
+  cancelMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  graceMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   nextQueueNumber?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1034,6 +1192,9 @@ export type BranchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   name?: boolean
   address?: boolean
   contactNumber?: boolean
+  closedDates?: boolean
+  cancelMinutes?: boolean
+  graceMinutes?: boolean
   nextQueueNumber?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1051,6 +1212,9 @@ export type BranchSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   name?: boolean
   address?: boolean
   contactNumber?: boolean
+  closedDates?: boolean
+  cancelMinutes?: boolean
+  graceMinutes?: boolean
   nextQueueNumber?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1063,6 +1227,9 @@ export type BranchSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   name?: boolean
   address?: boolean
   contactNumber?: boolean
+  closedDates?: boolean
+  cancelMinutes?: boolean
+  graceMinutes?: boolean
   nextQueueNumber?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1075,12 +1242,15 @@ export type BranchSelectScalar = {
   name?: boolean
   address?: boolean
   contactNumber?: boolean
+  closedDates?: boolean
+  cancelMinutes?: boolean
+  graceMinutes?: boolean
   nextQueueNumber?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BranchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "name" | "address" | "contactNumber" | "nextQueueNumber" | "createdAt" | "updatedAt", ExtArgs["result"]["branch"]>
+export type BranchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "organizationId" | "name" | "address" | "contactNumber" | "closedDates" | "cancelMinutes" | "graceMinutes" | "nextQueueNumber" | "createdAt" | "updatedAt", ExtArgs["result"]["branch"]>
 export type BranchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   organization?: boolean | Prisma.OrganizationDefaultArgs<ExtArgs>
   staffAssignments?: boolean | Prisma.Branch$staffAssignmentsArgs<ExtArgs>
@@ -1111,6 +1281,9 @@ export type $BranchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     name: string
     address: string
     contactNumber: string | null
+    closedDates: string[]
+    cancelMinutes: number
+    graceMinutes: number
     nextQueueNumber: number
     createdAt: Date
     updatedAt: Date
@@ -1547,6 +1720,9 @@ export interface BranchFieldRefs {
   readonly name: Prisma.FieldRef<"Branch", 'String'>
   readonly address: Prisma.FieldRef<"Branch", 'String'>
   readonly contactNumber: Prisma.FieldRef<"Branch", 'String'>
+  readonly closedDates: Prisma.FieldRef<"Branch", 'String[]'>
+  readonly cancelMinutes: Prisma.FieldRef<"Branch", 'Int'>
+  readonly graceMinutes: Prisma.FieldRef<"Branch", 'Int'>
   readonly nextQueueNumber: Prisma.FieldRef<"Branch", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Branch", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Branch", 'DateTime'>

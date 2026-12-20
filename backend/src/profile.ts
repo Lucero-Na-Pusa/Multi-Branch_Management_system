@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { randomBytes, timingSafeEqual, scrypt } from "node:crypto";
 import { promisify } from "node:util";
@@ -133,11 +132,7 @@ profile.patch("/profile/password", async (req, res) => {
 
   const [, salt, stored] = user.passwordHash.split("$");
 
-  if (
-    !salt ||
-    !stored ||
-    !/^[a-f0-9]{128}$/.test(stored)
-  ) {
+  if (!salt || !stored || !/^[a-f0-9]{128}$/.test(stored)) {
     res.status(500).json({ error: "Password credentials are unavailable." });
     return;
   }
@@ -156,10 +151,13 @@ profile.patch("/profile/password", async (req, res) => {
 
   await db.$transaction([
     db.user.update({
-      where: { id: res.locals.uid },
+      where: { id: res.locals.uid, passwordHash: user.passwordHash },
       data: {
         passwordHash: ["scrypt", newSalt, newKey.toString("hex")].join("$"),
       },
+    }),
+    db.accountToken.deleteMany({
+      where: { userId: res.locals.uid, purpose: "PASSWORD_RESET" },
     }),
     db.session.deleteMany({
       where: { userId: res.locals.uid },

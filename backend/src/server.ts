@@ -1,3 +1,4 @@
+import { startOperations } from "./operations.js";
 import express from "express";
 import { resolve } from "node:path";
 import prisma from "./config/database.js";
@@ -18,7 +19,8 @@ app.use("/api", (_req, res, next) => {
 app.use("/api/live", live);
 app.get("/app", (_req, res) => res.sendFile(resolve(frontend, "live.html")));
 app.get("/auth.html", (_req, res) => {
-  res.sendFile(resolve(frontend, "auth.html"));
+  res.set({ "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" });
+  res.sendFile(resolve(frontend, "live.html"));
 });
 app.all("/api/directory", (req, res, next) => {
   if (!["GET", "HEAD"].includes(req.method)) {
@@ -72,6 +74,7 @@ app.get("/directory", (_req, res) => {
 app.use("/dist", express.static(resolve(frontend, "dist")));
 
 const server = app.listen(PORT, HOST, () => {
+  startOperations();
   const address = server.address();
   if (address && typeof address !== "string") {
     console.log(`Server running at http://${HOST}:${address.port}`);

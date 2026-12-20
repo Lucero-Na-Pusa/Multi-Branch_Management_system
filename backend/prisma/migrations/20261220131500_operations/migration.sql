@@ -1,0 +1,15 @@
+ALTER TYPE "BookingStatus" ADD VALUE 'MISSED';
+ALTER TABLE "Branch"
+ ADD COLUMN "closedDates" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
+ ADD COLUMN "cancelMinutes" INTEGER NOT NULL DEFAULT 0 CHECK ("cancelMinutes" BETWEEN 0 AND 10080),
+ ADD COLUMN "graceMinutes" INTEGER NOT NULL DEFAULT 30 CHECK ("graceMinutes" BETWEEN 0 AND 1440);
+CREATE TABLE "Notice" (
+ "id" TEXT PRIMARY KEY,
+ "userId" TEXT NOT NULL REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+ "category" TEXT NOT NULL, "title" TEXT NOT NULL, "message" TEXT NOT NULL,
+ "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ "readAt" TIMESTAMP(3), "sendAfter" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP,
+ "attempts" INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX "Notice_userId_createdAt_idx" ON "Notice"("userId","createdAt");
+CREATE INDEX "Notice_sendAfter_idx" ON "Notice"("sendAfter");

@@ -62,7 +62,8 @@ export const ModelName = {
   Booking: 'Booking',
   QueueEntry: 'QueueEntry',
   Session: 'Session',
-  AccountToken: 'AccountToken'
+  AccountToken: 'AccountToken',
+  Notice: 'Notice'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -126,6 +127,9 @@ export const BranchScalarFieldEnum = {
   name: 'name',
   address: 'address',
   contactNumber: 'contactNumber',
+  closedDates: 'closedDates',
+  cancelMinutes: 'cancelMinutes',
+  graceMinutes: 'graceMinutes',
   nextQueueNumber: 'nextQueueNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -231,6 +235,21 @@ export const AccountTokenScalarFieldEnum = {
 } as const
 
 export type AccountTokenScalarFieldEnum = (typeof AccountTokenScalarFieldEnum)[keyof typeof AccountTokenScalarFieldEnum]
+
+
+export const NoticeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  category: 'category',
+  title: 'title',
+  message: 'message',
+  createdAt: 'createdAt',
+  readAt: 'readAt',
+  sendAfter: 'sendAfter',
+  attempts: 'attempts'
+} as const
+
+export type NoticeScalarFieldEnum = (typeof NoticeScalarFieldEnum)[keyof typeof NoticeScalarFieldEnum]
 
 
 export const SortOrder = {

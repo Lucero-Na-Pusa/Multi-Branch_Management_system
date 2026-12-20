@@ -12,13 +12,17 @@ export async function api<T>(
       : AbortSignal.timeout(12000),
     ...(body
       ? {
-          method: "POST",
+          method: path.startsWith("/profile") ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json", "X-Pila": "1" },
           body: JSON.stringify(body),
         }
       : {}),
   });
-  if (response.status === 401 && path !== "/login") {
+  if (
+    response.status === 401 &&
+    path !== "/login" &&
+    path !== "/profile/password"
+  ) {
     if (path === "/me") return null as T;
     location.reload();
   }
