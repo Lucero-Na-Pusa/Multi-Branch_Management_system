@@ -1,0 +1,80 @@
+name: pila-local
+x-database: &database
+  DATABASE_URL: postgresql://postgres:${PILA_DB_PASSWORD:?Set a random hex password in deploy/.env}@db:5432/pila
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${PILA_DB_PASSWORD:?Missing password}
+      POSTGRES_DB: pila
+    volumes:
+      - records:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "pila"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  migrate:
+    build:
+      context: .
+      target: migrate
+    environment: *database
+    depends_on:
+      db: {condition: service_healthy}
+
+  inbox:
+    image: node:24-bookworm-slim
+    user: node
+    command: ["node", "/inbox.mjs"]
+    configs:
+      - source: inbox
+        target: /inbox.mjs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      <<: *database
+      APP_BASE_URL: https://localhost:${PILA_HTTPS_PORT:-8443}
+      RESEND_BASE_URL: http://inbox:8080
+      RESEND_API_KEY: local-only
+      RESEND_FROM: rehearsal@example.test
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      inbox: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/directory').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:${PILA_HTTPS_PORT:-8443}:443"
+    configs:
+      - source: proxy
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - certificates:/data
+    depends_on:
+      app: {condition: service_healthy}
+    networks: [default, edge]
+
+configs:
+  inbox: {file: ./deploy/inbox.mjs}
+  proxy: {file: ./deploy/Caddyfile}
+networks:
+  default: {internal: true}
+  edge: {}
+volumes:
+  records: {}
+  certificates: {}

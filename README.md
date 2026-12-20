@@ -5,6 +5,8 @@ Multi-Branch Service Booking and Queue Management System
 
 Open [the review guide](docs/live-review.md) for the PostgreSQL-backed application at /app, API summary, provisional rules and test steps. The public directory and file previews are separate.
 
+See the [local Docker deployment guide](docs/local-deployment.md) for HTTPS, migrations, first-admin setup and backup verification. See the [release procedure](docs/release.md) for staging and public hosting.
+
 ## Pila directory
 
 - [Local setup, demo accounts and verification](frontend/docs/Integration.md)
@@ -18,4 +20,4 @@ To run an extracted artifact on Node 24, supply DATABASE_URL for a migrated data
 
 ## Dashboard walkthrough
 
-Read the [role guide](docs/dashboard-guide.md) or open the [six-slide defense presentation](docs/defense.html) locally and use Page Down.
+Read the [role guide](docs/dashboard-guide.md) or open the [ten-slide defense presentation](docs/defense.html) locally and use Page Down.

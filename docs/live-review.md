@@ -12,15 +12,21 @@ Use the [setup and demo accounts](../frontend/docs/Integration.md#run-the-direct
 
 If registration email delivery fails, repeat registration with the same email and password. This replaces the pending link without changing the account details. Password changes revoke existing sessions and reset links. The reset request always displays the same acknowledgement for known and unknown addresses, including during a delivery outage. Monitor the server log for failed delivery.
 
-## Decisions for Lucero
+## Operating rules for release review
 
-| Area | Proposed behavior | Confirm before integration |
-| --- | --- | --- |
-| Identity | Registration creates customers. Salted scrypt credentials and eight-hour sessions with token digests in PostgreSQL and HttpOnly, SameSite Strict cookies. | Backend ownership, email verification, recovery and first administrator provisioning. |
-| Roles | Existing administrators may create organizations and manage verified members. Deletion requires no branches or other members. Staff need membership and a branch assignment. Unassignment revokes branch access immediately. | First administrator provisioning and record retention. |
-| Capacity | Manila time, today through 90 days ahead. One simultaneous reservation per branch and customer. Slots follow service duration within each opening period. | Parallel capacity, time zones, holidays, lead times and cancellation cutoff. |
-| Queue | Same-day check-in allocates a permanent branch number. Staff select any waiting ticket, one serving at a time. Skipping marks the booking missed. Staff can recall a skipped ticket on the same Manila day. Cancellation is final. | Arrival windows, FIFO, missed visits and recall. |
-| Admin | Rename the organization. Create, edit and remove branches, service offerings and hours. Assign existing accounts by email. Service names stay fixed after creation. | Archival, service lifecycle and whether changing hours should affect existing reservations. |
+These are the behaviors enforced by the application. Confirm them with the project owner before public rollout.
+
+| Area | Current behavior |
+| --- | --- |
+| Identity | Registration creates customers. Passwords use salted scrypt. Eight-hour sessions use token digests in PostgreSQL and HttpOnly, SameSite Strict cookies with Secure enabled in production. |
+| Availability | Manila calendar dates from today through day 90. Only future slots that fit inside an opening period are offered. Pending and confirmed bookings block overlapping visits at the branch and for the customer across branches. |
+| Closures and hours | Administrators set individual closure dates, including holidays. A closure cannot displace pending or confirmed bookings. Changing or removing a weekly period must preserve the entire duration of each active booking it covers from today onward. A visit may end exactly at closing. Resolve conflicts first. No booking moves automatically. |
+| Cancellation | Cancellation must occur strictly before the scheduled start minus the branch cutoff. The default cutoff is zero minutes. Administrators can set up to 10,080 minutes. Current settings apply to existing visits. |
+| Arrival | Check in on the scheduled Manila date through the start time plus the branch grace period, capped at the end of that day. Grace defaults to 30 minutes and accepts 0–1,440 minutes. Unclaimed overdue confirmed visits are marked missed by the background worker. |
+| Queue | Staff choose a waiting ticket. Only one ticket can be serving per branch. Skipping a booked ticket marks the visit missed. A skipped ticket can be recalled on its creation date in Manila. Cancellation is final. |
+| Access and history | Start with a verified administrator. Staff need organization membership and branch assignment. Revocation takes effect on subsequent requests. Branch and offering deletion is restricted by booking or queue history. Service names stay fixed and duration changes require resolving active bookings. |
+
+Record retention, archival periods, public directory visibility and any change to parallel capacity or strict FIFO require an owner decision. No automatic deletion policy is implied.
 
 ## API summary
 

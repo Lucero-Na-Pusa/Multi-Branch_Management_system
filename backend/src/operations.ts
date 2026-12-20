@@ -117,9 +117,18 @@ async function deliver() {
     await db.notice.update({ where: { id: n.id }, data: { sendAfter: next } });
   }
 }
+export async function pruneExpiredAuth() {
+  const now = new Date();
+  await Promise.all([
+    db.session.deleteMany({ where: { expiresAt: { lte: now } } }),
+    db.accountToken.deleteMany({ where: { expiresAt: { lte: now } } }),
+  ]);
+}
 export function startOperations() {
   let sending = false,
-    expiring = false;
+    expiring = false,
+    pruning = false,
+    lastPruned = Date.now();
   setInterval(() => {
     if (!expiring) {
       expiring = true;
@@ -135,6 +144,17 @@ export function startOperations() {
         .catch(() => console.error("Could not process notifications."))
         .finally(() => {
           sending = false;
+        });
+    }
+    if (!pruning && Date.now() - lastPruned >= 600000) {
+      pruning = true;
+      lastPruned = Date.now();
+      void pruneExpiredAuth()
+        .catch(() =>
+          console.error("Could not prune expired sessions and tokens."),
+        )
+        .finally(() => {
+          pruning = false;
         });
     }
   }, 3000).unref();

@@ -18,18 +18,19 @@ const weekdays = [
   "FRIDAY",
   "SATURDAY",
 ] as const;
+export const weekdayOf = (date: string) => weekdays[new Date(date).getUTCDay()];
 const input = z.strictObject({
   branchServiceId: z.string().min(1).max(128),
   date: z.iso.date(),
 });
-const at = (date: string, time: string) =>
+export const openingTime = (date: string, time: string) =>
   Date.parse(date + "T" + time + ":00+08:00");
 type Tx = Prisma.TransactionClient;
 export async function lockBranch(tx: Tx, id: string) {
   await tx.$queryRaw`SELECT id FROM "Branch" WHERE id=${id} FOR UPDATE`;
 }
 async function slots(tx: Tx, uid: string, id: string, date: string) {
-  const start = at(date, "00:00");
+  const start = openingTime(date, "00:00");
   if (date < localDate(new Date()) || start > Date.now() + 90 * day) return [];
   const offer = await tx.branchService.findUniqueOrThrow({
     where: { id, isActive: true },
@@ -58,9 +59,13 @@ async function slots(tx: Tx, uid: string, id: string, date: string) {
   });
   const times = new Set<string>();
   for (const h of offer.branch.operatingHours) {
-    if (h.weekday !== weekdays[new Date(date).getUTCDay()]) continue;
-    const close = at(date, h.closesAt);
-    for (let t = at(date, h.opensAt); t + duration <= close; t += duration) {
+    if (h.weekday !== weekdayOf(date)) continue;
+    const close = openingTime(date, h.closesAt);
+    for (
+      let t = openingTime(date, h.opensAt);
+      t + duration <= close;
+      t += duration
+    ) {
       if (
         t > Date.now() &&
         !busy.some(

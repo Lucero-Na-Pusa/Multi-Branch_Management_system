@@ -1,0 +1,73 @@
+name: pila-release
+
+services:
+  migrate:
+    profiles: [migration]
+    build:
+      context: .
+      target: migrate
+    secrets: [migration_url]
+    command:
+      - sh
+      - -ec
+      - |
+        DATABASE_URL="$$(tr -d '\r' < /run/secrets/migration_url)"
+        test -n "$$DATABASE_URL" || exit 1
+        export DATABASE_URL
+        exec npm run migrate
+
+  app:
+    build:
+      context: .
+      target: app
+    secrets: [runtime_url, mail_key]
+    environment:
+      APP_BASE_URL: https://${PILA_DOMAIN:?Set the public hostname}
+      RESEND_FROM: ${RESEND_FROM:?Set the verified sender}
+      PILA_PROXY_IP: 172.29.244.2
+    command:
+      - sh
+      - -ec
+      - |
+        DATABASE_URL="$$(tr -d '\r' < /run/secrets/runtime_url)"
+        RESEND_API_KEY="$$(tr -d '\r' < /run/secrets/mail_key)"
+        test -n "$$DATABASE_URL" && test -n "$$RESEND_API_KEY" || exit 1
+        export DATABASE_URL RESEND_API_KEY
+        exec node build/src/server.js
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/directory').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      PILA_DOMAIN: ${PILA_DOMAIN:?Set the public hostname}
+    ports: ["80:80", "443:443"]
+    networks:
+      default:
+        ipv4_address: 172.29.244.2
+    configs:
+      - source: proxy
+        target: /etc/caddy/Caddyfile
+    volumes: [certificates:/data]
+    depends_on:
+      app: {condition: service_healthy}
+    restart: unless-stopped
+
+configs:
+  proxy: {file: ./deploy/Caddyfile.release}
+secrets:
+  runtime_url: {file: "${PILA_SECRET_DIR:?Set the secret directory}/runtime_url"}
+  migration_url: {file: "${PILA_SECRET_DIR:?Set the secret directory}/migration_url"}
+  mail_key: {file: "${PILA_SECRET_DIR:?Set the secret directory}/mail_key"}
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.29.244.0/24
+          ip_range: 172.29.244.128/25
+volumes:
+  certificates: {}

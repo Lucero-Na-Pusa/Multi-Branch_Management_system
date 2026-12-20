@@ -248,6 +248,49 @@ export async function verifyLive(browser, origin, db, linkFor, restart, inbox) {
     [customer, other].map((p) => post(p, "/bookings", book)),
   );
   assert.deepEqual(race.map((r) => r.status()).sort(), [201, 409]);
+  const morning = { ...period, branchId: "east", id: "am" };
+  const editor = await browser.newPage({
+    storageState: await admin.context().storageState(),
+  });
+  await editor.goto(origin + "/app");
+  await button(editor, "Administration").click();
+  await button(editor, "Services & hours").click();
+  const hours = editor
+    .locator('form:has(input[name="closesAt"][value="12:00"])')
+    .filter({
+      has: editor.getByRole("button", { name: "Save", exact: true }),
+    });
+  await editor.getByLabel("Find a branch").fill("East");
+  await hours.getByLabel("Closes").fill("09:44");
+  await button(hours, "Save").click();
+  await editor
+    .getByText(/Resolve active bookings before changing these hours/)
+    .waitFor();
+  await editor.reload();
+  await button(editor, "Administration").click();
+  await button(editor, "Services & hours").click();
+  await editor.getByLabel("Find a branch").fill("East");
+  assert.equal(await hours.getByLabel("Closes").inputValue(), "12:00");
+  await editor.close();
+  const removeMorning = {
+    kind: "remove",
+    target: "hours",
+    branchId: "east",
+    id: "am",
+  };
+  for (const change of [
+    { ...morning, closesAt: "09:44" },
+    { ...morning, opensAt: "09:01" },
+    { ...morning, weekday: "TUESDAY" },
+    removeMorning,
+  ]) {
+    const result = await manage(change);
+    assert.equal(result.status(), 409);
+    assert.match((await result.json()).error, /active bookings/);
+  }
+  assert.equal((await manage({ ...morning, closesAt: "09:45" })).status(), 200);
+  assert.equal((await slots()).length, 5);
+  assert.equal((await manage(morning)).status(), 200);
   const winner = race[0].status() === 201 ? customer : other;
   const id = (await race.find((r) => r.status() === 201).json()).id;
   assert.equal(
@@ -275,6 +318,11 @@ export async function verifyLive(browser, origin, db, linkFor, restart, inbox) {
     200,
   );
   assert.equal((await slots()).length, 9);
+  assert.equal((await manage({ ...morning, opensAt: "09:45" })).status(), 200);
+  assert.equal((await manage(morning)).status(), 200);
+  console.log(
+    "Hours protect active visits and allow changes after cancellation",
+  );
   console.log(
     "Competing sessions, customer isolation, date guard and cancellation passed",
   );
