@@ -91,3 +91,18 @@ export type Booking = Prisma.BookingModel
  * 
  */
 export type QueueEntry = Prisma.QueueEntryModel
+/**
+ * Model Session
+ * 
+ */
+export type Session = Prisma.SessionModel
+/**
+ * Model AccountToken
+ * 
+ */
+export type AccountToken = Prisma.AccountTokenModel
+/**
+ * Model Notice
+ *
+ */
+export type Notice = Prisma.NoticeModel

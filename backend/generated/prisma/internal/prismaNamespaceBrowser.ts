@@ -60,7 +60,10 @@ export const ModelName = {
   Service: 'Service',
   BranchService: 'BranchService',
   Booking: 'Booking',
-  QueueEntry: 'QueueEntry'
+  QueueEntry: 'QueueEntry',
+  Session: 'Session',
+  AccountToken: 'AccountToken',
+  Notice: 'Notice'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -84,6 +87,11 @@ export const UserScalarFieldEnum = {
   name: 'name',
   email: 'email',
   passwordHash: 'passwordHash',
+  phone: 'phone',
+  emailVerified: 'emailVerified',
+  bookingConfirmations: 'bookingConfirmations',
+  queueReminders: 'queueReminders',
+  branchAlerts: 'branchAlerts',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -119,6 +127,9 @@ export const BranchScalarFieldEnum = {
   name: 'name',
   address: 'address',
   contactNumber: 'contactNumber',
+  closedDates: 'closedDates',
+  cancelMinutes: 'cancelMinutes',
+  graceMinutes: 'graceMinutes',
   nextQueueNumber: 'nextQueueNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -203,6 +214,42 @@ export const QueueEntryScalarFieldEnum = {
 } as const
 
 export type QueueEntryScalarFieldEnum = (typeof QueueEntryScalarFieldEnum)[keyof typeof QueueEntryScalarFieldEnum]
+
+
+export const SessionScalarFieldEnum = {
+  digest: 'digest',
+  userId: 'userId',
+  expiresAt: 'expiresAt'
+} as const
+
+export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]
+
+
+export const AccountTokenScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  purpose: 'purpose',
+  expiresAt: 'expiresAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AccountTokenScalarFieldEnum = (typeof AccountTokenScalarFieldEnum)[keyof typeof AccountTokenScalarFieldEnum]
+
+
+export const NoticeScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  category: 'category',
+  title: 'title',
+  message: 'message',
+  createdAt: 'createdAt',
+  readAt: 'readAt',
+  sendAfter: 'sendAfter',
+  attempts: 'attempts'
+} as const
+
+export type NoticeScalarFieldEnum = (typeof NoticeScalarFieldEnum)[keyof typeof NoticeScalarFieldEnum]
 
 
 export const SortOrder = {

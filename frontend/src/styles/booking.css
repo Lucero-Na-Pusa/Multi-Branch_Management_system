@@ -1,0 +1,237 @@
+.org-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.org-card,
+.branch-card {
+  text-align: left;
+  padding: var(--space-5);
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.org-card:hover,
+.branch-card:hover {
+  border-color: var(--primary);
+}
+.org-card strong,
+.branch-card strong {
+  display: block;
+  font: var(--heading);
+  color: var(--strong);
+}
+.org-card strong {
+  margin-block: var(--space-5) var(--space-1);
+}
+.org-icon,
+.org-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  background: var(--art);
+  color: var(--on-art);
+  border-radius: var(--radius-control);
+}
+.org-icon .lucide {
+  --icon: 1.5rem;
+}
+.branch-card {
+  flex-wrap: nowrap;
+}
+.branch-card[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--selected);
+  color: var(--on-selected);
+}
+.booking {
+  background: var(--poster);
+  color: var(--on-poster);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30%;
+  position: relative;
+  border-radius: var(--radius-ticket);
+  overflow: hidden;
+  --focus: var(--accent);
+}
+.booking:has(.booking-art) {
+  grid-template-columns: minmax(0, 1fr) 31% 27%;
+}
+.booking-main {
+  display: grid;
+  justify-items: start;
+  padding: var(--inset);
+  gap: var(--space-3);
+}
+.booking [data-status="Booked"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.booking h2 {
+  color: inherit;
+  font-size: clamp(1.5rem, 2.3vw, 2rem);
+  margin-top: var(--space-1);
+}
+.booking-main p,
+.booking-schedule span {
+  font: var(--label);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.booking-main p {
+  color: var(--lavender-50);
+  font-weight: 500;
+}
+.booking-schedule {
+  margin-block: var(--space-2);
+  gap: var(--space-5);
+}
+.booking .lucide {
+  --icon: 1.1rem;
+}
+.booking-art {
+  align-self: center;
+}
+.booking-art img {
+  display: block;
+  width: 100%;
+  max-height: 17.5rem;
+}
+.stub {
+  position: relative;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-left: 2px dashed color-mix(in srgb, currentColor 50%, transparent);
+}
+.stub::before,
+.stub::after {
+  content: "";
+  background: var(--page);
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  position: absolute;
+  left: -1px;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+.stub::after {
+  top: 100%;
+}
+.stub span {
+  font: var(--caption);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+.stub strong {
+  font: var(--display);
+  letter-spacing: -0.055em;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  margin-block: var(--space-3) var(--space-5);
+}
+.barcode {
+  height: var(--space-8);
+  background: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 4px,
+    currentColor 4px 5px,
+    transparent 5px 8px,
+    currentColor 8px 12px,
+    transparent 12px 14px,
+    currentColor 14px 15px,
+    transparent 15px 17px
+  );
+}
+@media (max-width: 64rem) {
+  .org-grid {
+    gap: var(--space-3);
+  }
+  .org-card {
+    padding: var(--space-4);
+  }
+  .booking:has(.booking-art) {
+    grid-template-columns: minmax(0, 1fr) 24% 28%;
+  }
+}
+@media (max-width: 48rem) {
+  .org-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .booking,
+  .booking:has(.booking-art) {
+    grid-template-columns: 1fr;
+  }
+  .booking-art {
+    display: none;
+  }
+  .stub {
+    display: flex;
+    border-left: none;
+    border-top: 2px dashed color-mix(in srgb, currentColor 50%, transparent);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-5);
+  }
+  .stub::before,
+  .stub::after {
+    top: -1px;
+    left: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .stub::after {
+    left: 100%;
+  }
+  .stub strong {
+    margin: 0;
+  }
+  .barcode {
+    display: none;
+  }
+}
+@media (max-width: 32rem) {
+  .org-grid {
+    grid-template-columns: 1fr;
+  }
+  .booking-schedule {
+    gap: var(--space-2);
+    font-size: 0.875rem;
+  }
+  .booking-schedule span {
+    font-size: 0.8125rem;
+  }
+  .stub span {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+  .stub strong {
+    font-size: 1.55rem;
+  }
+}
+
+.org-mark svg {
+  width: 2rem;
+  height: 2rem;
+}
+.org-mark[data-org="cuts"] {
+  background: var(--accent);
+}
+.org-mark[data-org="campus"] {
+  background: var(--brand);
+  color: var(--white);
+}
+.org-mark[data-org="fix"] {
+  background: var(--plum-200);
+}
+.org-mark[data-org="city"] {
+  background: var(--lavender-200);
+}
+.org-mark[data-org="well"] {
+  background: var(--plum-50);
+  color: var(--plum-700);
+}

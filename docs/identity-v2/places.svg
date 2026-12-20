@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 238">
+  <title>Calendar, branch and location pictograms</title>
+  <g fill="#cfc4ff">
+    <ellipse cx="145" cy="196" rx="99" ry="17"/><ellipse cx="365" cy="196" rx="100" ry="17"/><ellipse cx="590" cy="196" rx="77" ry="16"/>
+  </g>
+  <!-- calendar -->
+  <g transform="translate(38 24) skewY(-7)">
+    <path d="M12 47 156 28l23 21v126l-154 4L0 160Z" fill="#7650b9"/>
+    <path d="M156 28 179 49v32l-23-20Z" fill="#530837"/>
+    <path fill="#fff" d="M0 60h156v100H0Z"/>
+    <path d="m0 160 25 19h154l-23-19Z" fill="#a594ff"/>
+    <path fill="#ded6ff" d="m0 60 48 48 2 52h106V60Z"/>
+    <path fill="#a594ff" d="M0 28h156v40H0Z"/>
+    <path d="m35 43 26 25h20L49 35zm73 0 26 25h20l-32-33z" fill="#7650b9"/>
+    <path d="M40 12v29m73-29v29" stroke="#530837" stroke-width="16" stroke-linecap="round"/>
+    <path d="M24 92h110M24 116h110M24 140h110" stroke="#8060cd" stroke-dasharray="15 16" stroke-width="12"/>
+    <circle cx="123" cy="148" r="37" fill="#530837"/>
+    <path d="m105 148 13 13 23-26" fill="none" stroke="#e3ff38" stroke-width="9"/>
+  </g>
+  <!-- branch -->
+  <g transform="translate(258 21)">
+    <path fill="#8060cd" d="M11 65h151l22 31v77H11Z"/>
+    <path fill="#fff" d="M11 57h150v116H11Z"/>
+    <path fill="#ccc0ff" d="M11 71h150v97L109 116 70 154 11 96Z"/>
+    <path fill="#530837" d="M29 111h66v48H29zm82 0h34v62h-34Z"/>
+    <path fill="#a594ff" d="M29 111h66l-48 48H29Zm82 0h34l-34 34Z"/>
+    <path d="M62 111v49m-34-25h67" stroke="#eeeaff" stroke-width="5"/>
+    <path fill="#a594ff" d="M11 27h150v29H11Z"/>
+    <path fill="#7650b9" d="m161 27 23 17v35l-23-21Z"/>
+    <path fill="#fff" d="M11 55h150l18 28a15 15 0 0 1-31 0 15 15 0 0 1-31 0 15 15 0 0 1-31 0 15 15 0 0 1-31 0 15 15 0 0 1-31 0 15 15 0 0 1-31 0Z"/>
+    <path fill="#8060cd" d="M11 55h25L24 83a15 15 0 0 1-31 0Zm50 0h25v28a15 15 0 0 1-31 0Zm50 0h25l12 28a15 15 0 0 1-31 0Z"/>
+    <circle cx="85" cy="28" r="25" fill="#530837"/>
+    <path d="m73 28 9 9 15-18" stroke="#e3ff38" stroke-width="7" fill="none"/>
+    <path d="M0 173h161v7H0Z" fill="#a594ff"/><path d="M161 173h23v7h-23z" fill="#7650b9"/>
+  </g>
+  <!-- pin -->
+  <g transform="translate(570 93)">
+    <path d="M-67 90h134v12a67 15 0 1 1-134 0Z" fill="#7650b9"/>
+    <ellipse cy="90" rx="67" ry="15" fill="#fff"/>
+    <ellipse cy="90" rx="39" ry="8" fill="#b6a3fc"/>
+    <path fill="#7650b9" fill-rule="evenodd" d="M2 95C-21 64-52 21-52-9c0-32 31-58 67-58S82-46 82-9Q82 32 2 95Zm1-129a25 25 0 1 0 1 50 25 25 0 0 0-1-50Z"/>
+    <path fill="#a594ff" fill-rule="evenodd" d="M0 95Q-66 26-66-10a66 60 0 1 1 132 0Q66 26 0 95Zm0-134a28 28 0 1 0 0 56 28 28 0 1 0 0-56Z"/>
+    <path fill="#c7b7ff" d="M-66-10q0-57 66-60l41 42-18 2Q-2-56-25-24l-3 14Z"/>
+    <path d="M-66-10a66 60 0 0 1 81-59q-60 4-70 70Z" fill="#fff"/>
+  </g>
+</svg>

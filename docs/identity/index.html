@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pila · Visual identity proposal</title>
+  <link rel="icon" href="pila.svg">
+  <link rel="stylesheet" href="preview.css">
+</head>
+<body>
+  <main>
+    <section class="hero" aria-label="Proposed identity">
+      <svg class="lanes" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <path id="lane" d="M330 700C570 660 594 287 840 287S1110 20 1300 20"/>
+        </defs>
+        <g fill="none" stroke="currentColor" stroke-width="2">
+          <use href="#lane" y="-120"/><use href="#lane" y="-90"/>
+          <use href="#lane" y="-60"/><use href="#lane" y="-30"/>
+          <use href="#lane"/><use href="#lane" y="30"/>
+          <use href="#lane" y="60"/><use href="#lane" y="90"/>
+          <use href="#lane" y="120"/><use href="#lane" y="150"/>
+          <use href="#lane" y="180"/><use href="#lane" y="210"/>
+        </g>
+      </svg>
+      <div class="identity">
+        <h1><img src="pila.svg#reverse" alt="">Pila</h1>
+        <p>Book a time. Know your turn.</p>
+      </div>
+      <div class="example">
+        <article aria-label="Sample booking ticket">
+          <header>
+            <span class="signature"><img src="pila.svg" alt="">Pila</span>
+            <span class="status">Booked</span>
+          </header>
+          <div class="number">Queue number <strong>A-024</strong></div>
+          <h2>Smile Studio</h2>
+          <p class="branch">Makati Branch</p>
+          <div class="schedule">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="16" rx="3"/>
+              <path d="M7 3v4m10-4v4M3 11h18"/>
+            </svg>
+            Dec 21, 2026
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+            </svg>
+            10:30 AM
+          </div>
+          <div class="stub" aria-hidden="true"></div>
+        </article>
+      </div>
+    </section>
+    <div class="specimens">
+      <section>
+        <h2>Color palette</h2>
+        <ul>
+          <li style="--color:var(--blue)">Cobalt<code>#2946EF</code></li>
+          <li style="--color:var(--lime)">Lime<code>#D2FA66</code></li>
+          <li style="--color:var(--ink)">Ink<code>#101A35</code></li>
+          <li style="--color:var(--mist)">Mist<code>#E6EBFF</code></li>
+          <li style="--color:var(--paper)">Paper<code>#F7F8FA</code></li>
+        </ul>
+      </section>
+      <section class="typography">
+        <h2>Typography</h2>
+        <div class="type">
+          <span aria-hidden="true">Aa</span>
+          <div>
+            <h3>DM Sans</h3>
+            <p>Regular &nbsp; <b>Medium</b> &nbsp; <strong>Bold</strong></p>
+            <p class="digits">0123456789</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

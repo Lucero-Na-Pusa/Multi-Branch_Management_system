@@ -1,0 +1,630 @@
+.customer-shell {
+  --rail: 15rem;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+}
+.skip-nav {
+  position: fixed;
+  top: -10rem;
+  left: var(--space-3);
+  background: var(--surface);
+  padding: var(--space-3);
+  z-index: 5;
+}
+.skip-nav:focus {
+  top: var(--space-3);
+}
+.customer-rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-5) var(--space-6);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.customer-rail .brand,
+.customer-rail nav a,
+.utilities button,
+.customer-account {
+  display: flex;
+  align-items: center;
+}
+.customer-rail .brand {
+  align-self: start;
+  padding-inline: var(--space-3);
+}
+.customer-rail nav,
+.utilities {
+  display: grid;
+  gap: var(--space-2);
+}
+.customer-rail nav a,
+.utilities button,
+.utilities .rail-signout {
+  padding: var(--space-3) var(--space-4);
+  min-height: 3rem;
+  gap: var(--space-3);
+  font: var(--label);
+  color: var(--muted);
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+}
+.customer-rail nav a:hover,
+.utilities button:hover,
+.utilities .rail-signout:hover {
+  background: var(--muted-surface);
+  color: var(--strong);
+}
+.customer-rail nav a[aria-current] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.customer-rail nav a[aria-current] svg {
+  color: var(--accent);
+}
+[data-theme="dark"] .customer-rail nav a[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme="dark"] .customer-rail nav a[aria-current] svg {
+  color: inherit;
+}
+.utilities {
+  margin-top: auto;
+}
+.customer-account {
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-2) 0;
+  border-top: 1px solid var(--border);
+  margin-top: calc(-1 * var(--space-5));
+  font: var(--label);
+  color: inherit;
+}
+.customer-account:hover strong {
+  color: var(--primary);
+}
+.customer-account[aria-current="page"] {
+  background: var(--selected);
+  color: var(--on-selected);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  border-top-color: transparent;
+}
+.customer-account small {
+  display: block;
+  margin-top: 2px;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: var(--target);
+  height: var(--target);
+  background: var(--art);
+  color: var(--on-art);
+  font-weight: 800;
+  flex: none;
+}
+.customer-shell main {
+  width: 100%;
+  min-width: 0;
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--space-8) var(--gutter) var(--space-12);
+}
+.customer-heading {
+  margin-bottom: var(--space-8);
+}
+.customer-heading h1:focus {
+  outline: none;
+}
+.customer-heading .btn {
+  border-radius: var(--radius-round);
+  padding-inline: var(--space-5);
+}
+.customer-shell .ticket-heading h2,
+.customer-shell .discovery h2 {
+  font-size: clamp(1.125rem, 1.65vw, 1.375rem);
+}
+.customer-shell .ticket-heading {
+  margin-bottom: calc(-1 * var(--space-2));
+}
+.customer-shell .ticket-heading:has(button) {
+  margin-bottom: calc(-1 * var(--space-3));
+}
+.customer-shell .booking .btn {
+  border-radius: var(--radius-round);
+}
+.customer-shell .org-card {
+  padding: var(--space-6);
+}
+.open-app {
+  color: var(--primary);
+  font: var(--label);
+  gap: var(--space-2);
+  min-height: var(--target);
+}
+.open-app:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.open-app .lucide {
+  --icon: 1.1rem;
+}
+.past-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+.past-list {
+  overflow: clip;
+}
+.past-row:focus-visible {
+  outline-offset: -3px;
+}
+.past-row {
+  width: 100%;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) 8rem auto;
+  text-align: left;
+}
+.past-row + .past-row {
+  border-top: 1px solid var(--border);
+}
+.past-row small {
+  display: block;
+}
+.past-row:hover {
+  background: var(--muted-surface);
+}
+@media (max-width: 70rem) {
+  .customer-shell {
+    --rail: 13rem;
+  }
+  .customer-rail {
+    padding-inline: var(--space-3);
+  }
+  .customer-shell .booking-main,
+  .customer-shell .org-card {
+    padding: var(--space-5);
+  }
+  .customer-shell .booking:has(.booking-art) {
+    grid-template-columns: minmax(0, 1fr) 26% 28%;
+  }
+  .customer-shell .booking-schedule {
+    gap: var(--space-2);
+  }
+  .customer-shell .booking-schedule span {
+    font-size: 0.85rem;
+  }
+  .customer-shell .stub strong {
+    font-size: 2.375rem;
+  }
+  .customer-shell .stub span {
+    font-size: 0.73rem;
+  }
+}
+@media (max-width: 58rem) {
+  .customer-shell {
+    display: block;
+    --dock: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .customer-rail {
+    height: 4.25rem;
+    overflow: visible;
+    padding: 0 var(--gutter);
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    border-bottom: 1px solid var(--border);
+    border-right: none;
+    z-index: 2;
+  }
+  .customer-rail .brand {
+    align-self: center;
+    font-size: 1.65rem;
+    padding: 0;
+  }
+  .customer-rail .brand img {
+    width: 1.875rem;
+  }
+  .utilities {
+    display: flex;
+    margin: 0 0 0 auto;
+    gap: var(--space-1);
+  }
+  .utilities button {
+    padding: 0;
+    min-height: var(--target);
+    min-width: var(--target);
+    justify-content: center;
+  }
+  .utilities span,
+  .utilities .rail-signout,
+  .customer-account div {
+    display: none;
+  }
+  .customer-account {
+    padding: 0;
+    border: none;
+    margin: 0;
+    border-radius: 50%;
+  }
+  .customer-account[aria-current="page"] {
+    padding: 0;
+    background: transparent;
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .initials {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.8125rem;
+  }
+  .customer-rail nav {
+    position: fixed;
+    inset: auto 0 0;
+    height: var(--dock);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: var(--space-2) var(--space-1)
+      calc(var(--space-2) + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .customer-rail nav a {
+    padding: var(--space-1) 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-1);
+    font-size: clamp(0.68rem, 2.9vw, 0.8125rem);
+  }
+  .customer-shell main {
+    padding-block: var(--space-6) calc(var(--dock) + var(--space-8));
+  }
+  .customer-shell :is(button, a, input, select) {
+    scroll-margin-block: 5rem;
+  }
+  .customer-shell + .toast {
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  .customer-heading {
+    margin-bottom: var(--space-5);
+  }
+  .customer-shell .org-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 48rem) {
+  .customer-shell .booking:has(.booking-art) {
+    grid-template-columns: 1fr;
+  }
+  .customer-shell .booking-main {
+    position: relative;
+    z-index: 1;
+  }
+  .customer-shell .booking-art {
+    display: block;
+    position: absolute;
+    right: var(--space-2);
+    top: var(--space-3);
+    width: min(31%, 11rem);
+  }
+  .customer-shell .booking-main h2 {
+    max-width: 70%;
+    font-size: clamp(1.15rem, 4.5vw, 1.55rem);
+  }
+  .customer-shell .booking-main p {
+    max-width: 68%;
+    font-size: 0.82rem;
+  }
+  .customer-shell .booking-schedule {
+    margin-top: var(--space-3);
+    gap: var(--space-3);
+  }
+  .customer-shell .stub strong {
+    font-size: 1.75rem;
+  }
+  .customer-shell .org-card {
+    padding: var(--space-4);
+  }
+  .customer-shell .org-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .past-row {
+    padding: var(--space-4);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-3);
+  }
+  .past-row > .lucide {
+    display: none;
+  }
+  .past-row .org-mark {
+    grid-row: 1/3;
+    align-self: start;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .past-row .badge {
+    grid-area: 1/3;
+    align-self: start;
+  }
+  .past-date {
+    grid-column: 2/-1;
+    font: var(--caption);
+    color: var(--muted);
+  }
+  .past-date small {
+    display: inline;
+    margin-left: var(--space-3);
+  }
+}
+@media (max-width: 36rem) {
+  .customer-shell .org-grid {
+    grid-template-columns: 1fr;
+  }
+  .customer-shell .org-card {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0 var(--space-3);
+  }
+  .customer-shell .org-card .between {
+    display: contents;
+  }
+  .customer-shell .org-card .between > .lucide {
+    grid-area: 1/3/3;
+    align-self: center;
+  }
+  .customer-shell .org-card :is(.org-icon, .org-mark) {
+    grid-area: 1/1/3;
+  }
+  .customer-shell .org-card strong {
+    margin: 0;
+  }
+  .customer-heading .btn {
+    padding-inline: var(--space-3);
+    font-size: 0.8125rem;
+  }
+  .customer-heading h1 {
+    font-size: 1.4rem;
+  }
+  .customer-shell .discovery h2 {
+    font: var(--heading);
+  }
+  .customer-shell .ticket-heading h2 {
+    font: var(--heading);
+  }
+  .customer-shell .ticket-heading {
+    gap: var(--space-1);
+  }
+  .customer-shell .ticket-heading .row {
+    gap: var(--space-2);
+  }
+  .customer-shell .open-app {
+    font-size: 0.85rem;
+  }
+  .customer-shell .booking-schedule span {
+    font-size: 0.75rem;
+    gap: var(--space-1);
+  }
+  .customer-shell .booking-schedule {
+    gap: var(--space-2);
+  }
+  .customer-shell .booking-main {
+    padding: var(--space-4);
+  }
+  .customer-shell .stub {
+    padding: var(--space-4);
+  }
+  .customer-shell .stub strong {
+    font-size: 1.5rem;
+  }
+}
+.dashboard .overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(19rem, 1fr);
+  gap: var(--gap);
+}
+.overview section {
+  background: var(--surface);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  margin-top: 0;
+}
+.overview h2 {
+  font-size: clamp(1.125rem, 1.55vw, 1.3rem);
+}
+.recent {
+  display: flex;
+  flex-direction: column;
+}
+.recent .between {
+  margin-bottom: var(--space-2);
+}
+.recent-visit,
+.visit-info {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.recent-visit {
+  padding: var(--space-4) 0;
+  flex: 1;
+  justify-content: space-between;
+}
+.recent-visit + .recent-visit {
+  border-top: 1px solid var(--border);
+}
+.visit-info {
+  text-align: left;
+  padding: 0;
+}
+.visit-info:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.visit-info strong {
+  color: var(--strong);
+  font-size: 1.05rem;
+}
+.visit-info small {
+  display: block;
+  margin-top: 0.1rem;
+}
+.repeat.btn {
+  border-radius: var(--radius-round);
+  font-size: 0.85rem;
+  flex: none;
+}
+.visit-calendar .row {
+  gap: var(--space-1);
+}
+.visit-calendar .between button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--strong);
+}
+.visit-calendar .between button:hover {
+  background: var(--muted-surface);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  place-items: center;
+  row-gap: 0.125rem;
+  margin-top: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.875rem;
+}
+.days small {
+  padding-bottom: 0.25rem;
+}
+.days > * {
+  min-height: 2rem;
+  display: grid;
+  place-items: center;
+}
+.days button {
+  font-weight: 750;
+  width: 2rem;
+  padding: 0;
+  border-radius: 50%;
+}
+.days button:hover {
+  outline: 1px solid currentColor;
+  outline-offset: 1px;
+}
+.days [data-status="Booked"],
+.calendar-key [data-status="Booked"]::before {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.days [data-status="Done"],
+.calendar-key [data-status="Done"]::before {
+  background: var(--lavender-200);
+  color: var(--lavender-900);
+}
+.days [data-status="Cancelled"],
+.calendar-key [data-status="Cancelled"]::before {
+  background: var(--cancelled);
+  color: var(--on-cancelled);
+  text-decoration: line-through;
+}
+.calendar-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  font: var(--caption);
+  color: var(--muted);
+  min-height: 1.75rem;
+  margin-top: var(--space-3);
+}
+.calendar-key span::before {
+  content: "";
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  vertical-align: middle;
+  margin-right: var(--space-2);
+}
+.calendar-key button {
+  font: var(--caption);
+  color: var(--primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.customer-shell .dashboard section:has(.discovery) > .field label {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  height: 1px;
+}
+@media (max-width: 68rem) {
+  .dashboard .overview {
+    grid-template-columns: minmax(0, 1.25fr) minmax(18rem, 1fr);
+  }
+  .overview section {
+    padding: var(--space-4);
+  }
+  .recent-visit,
+  .visit-info {
+    gap: var(--space-2);
+  }
+  .repeat.btn {
+    padding-inline: var(--space-3);
+  }
+}
+@media (max-width: 48rem) {
+  .dashboard .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .overview .recent-visit {
+    padding-block: var(--space-4);
+  }
+  .overview .recent-visit:last-child {
+    padding-bottom: var(--space-1);
+  }
+  .days > * {
+    min-height: 2.25rem;
+  }
+  .days button {
+    width: 2.25rem;
+  }
+}
+@media (max-width: 26rem) {
+  .repeat.btn span {
+    display: none;
+  }
+  .visit-info {
+    gap: var(--space-3);
+  }
+  .days > * {
+    min-height: 2rem;
+  }
+  .days button {
+    width: 2rem;
+  }
+  .past-row {
+    padding-inline: var(--space-3);
+    column-gap: var(--space-2);
+  }
+}

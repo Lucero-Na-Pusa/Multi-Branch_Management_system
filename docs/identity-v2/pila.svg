@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  <title>Pila</title>
+  <style>#reverse:target path{fill:#e3ff38}</style>
+  <g id="reverse" transform="rotate(-10 44 44)">
+    <path fill="#530837" fill-rule="evenodd" d="M24 6h40q16 0 16 16v26a9 9 0 0 0 0 18q0 16-16 16H24Q8 82 8 66a9 9 0 0 0 0-18V22Q8 6 24 6Zm-2 32 8-8 10 10 19-20 8 8-27 28Zm4 25v6h8v-6Zm14 0v6h8v-6Zm14 0v6h8v-6Z"/>
+  </g>
+</svg>

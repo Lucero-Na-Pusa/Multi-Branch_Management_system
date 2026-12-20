@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" fill="none">
+  <title>Illustrated neighborhood branch</title>
+  <defs>
+    <pattern id="windows" width="16" height="21" patternUnits="userSpaceOnUse">
+      <rect width="7" height="12" rx="1.5" fill="#fff" opacity=".13"/>
+    </pattern>
+    <g id="tree" stroke="#1734bd" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M0 0v-26" stroke-width="5"/>
+      <path fill="#d2fa66" d="M0-10c-16 0-21-13-17-32 3-16 8-30 17-30S14-58 17-42C21-23 16-10 0-10Z"/>
+      <path d="M0-6v-43m0 22 8-9M0-36l-6-7" stroke-linecap="round"/>
+    </g>
+    <path id="spark" fill="#fff" d="M0-10Q1 0 9 0 1 1 0 10-1 1-9 0-1-1 0-10Z"/>
+    <path id="stripe" d="M0 0h21l4 25v4a12 10 0 0 1-24 0Z"/>
+  </defs>
+  <circle cx="200" cy="160" r="129" fill="#fff" opacity=".07"/>
+  <g fill="#fff" opacity=".14">
+    <path d="M30 230v-87h41v-35h40v122zm252 0V90h43v32h38v108z"/>
+    <path d="M51 98c3-12 13-15 22-10 5-18 31-17 35 2 6-1 12 2 14 8zm207-36c4-9 11-12 17-10 7-17 29-12 30 2 7-1 11 3 12 8z"/>
+  </g>
+  <path fill="url(#windows)" d="M36 230v-78h35v-37h40v115zm246 0V95h41v36h40v99z"/>
+  <use href="#spark" x="47" y="120"/><use href="#spark" x="146" y="47"/>
+  <use href="#spark" x="342" y="88"/><use href="#spark" transform="translate(244 25) scale(.6)"/>
+  <g stroke="#1734bd" stroke-width="2.5" stroke-linejoin="round">
+    <rect x="116" y="112" width="168" height="119" rx="3" fill="#e6ebff"/>
+    <path d="M116 135h168v38H116z" fill="#b1c2ff" stroke="none"/>
+    <rect x="110" y="101" width="180" height="14" rx="5" fill="white"/>
+    <path d="M135 230v-51h41v51m48 0v-51h41v51" fill="#92aaff"/>
+    <path d="m138 209 23-27h9l-32 38zm89 0 23-27h9l-32 38z" fill="#c7d2ff" stroke="none"/>
+    <path d="M186 230v-51h28v51" fill="#4862eb"/>
+    <path d="M193 200v8" stroke="white" stroke-linecap="round"/>
+    <path d="M155 179v51m90-51v51m-114-13h49m40 0h49"/>
+    <path d="M116 125h168l12 25v4c0 12-18 14-24 4-5 9-19 9-24 0-5 9-19 9-24 0-5 9-19 9-24 0-5 9-19 9-24 0-5 9-19 9-24 0-5 9-19 9-24 0-6 10-24 8-24-4v-4z" fill="white"/>
+    <g fill="#d2fa66">
+      <path d="M116 125h21l-9 25v4a12 10 0 0 1-24 0v-4z"/>
+      <path d="M158 125h21l-3 25v4a12 10 0 0 1-24 0v-4z"/>
+      <use href="#stripe" x="200" y="125" transform="translate(-1 0)"/>
+      <path d="M242 125h21l9 25v4a12 10 0 0 1-24 0v-4z"/>
+    </g>
+    <path d="M105 150h190"/>
+    <rect x="109" y="226" width="182" height="7" rx="2" fill="#fff"/>
+  </g>
+  <use href="#tree" transform="translate(86 232) scale(1.22)"/>
+  <use href="#tree" transform="translate(315 232) scale(1.05)"/>
+  <path d="M27 233h345" stroke="#1734bd" stroke-width="3" stroke-linecap="round"/>
+  <path fill="#d2fa66" stroke="#1734bd" stroke-width="3" d="M200 20a30 30 0 0 0-30 30c0 18 21 36 28 42a3 3 0 0 0 4 0c7-6 28-24 28-42a30 30 0 0 0-30-30Z"/>
+  <circle cx="200" cy="50" r="12" fill="#2946ef"/>
+</svg>

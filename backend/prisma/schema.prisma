@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client"
   output   = "../generated/prisma"
@@ -7,6 +6,7 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
 // -------------------------
 // ENUMS
 // -------------------------
@@ -19,6 +19,7 @@ enum OrganizationRole {
 enum BookingStatus {
   PENDING
   CONFIRMED
+  MISSED
   CANCELLED
   COMPLETED
 }
@@ -41,22 +42,37 @@ enum Weekday {
   SUNDAY
 }
 
+enum AccountTokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
 // -------------------------
 // USERS
 // -------------------------
 
 model User {
-  id           String   @id @default(uuid())
+  id           String  @id @default(uuid())
   name         String
-  email        String   @unique
+  email        String  @unique
   passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  phone        String?
 
-  memberships     OrganizationMembership[]
+  emailVerified Boolean @default(true)
+
+  bookingConfirmations Boolean  @default(true)
+  queueReminders       Boolean  @default(true)
+  branchAlerts         Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  notices Notice[]
+  sessions         Session[]
+  accountTokens    AccountToken[]
+  memberships      OrganizationMembership[]
   staffAssignments BranchStaffAssignment[]
-  bookings        Booking[]    @relation("CustomerBookings")
-  queueEntries    QueueEntry[] @relation("QueueCustomer")
+  bookings         Booking[]                @relation("CustomerBookings")
+  queueEntries     QueueEntry[]             @relation("QueueCustomer")
 }
 
 // -------------------------
@@ -94,16 +110,19 @@ model OrganizationMembership {
 // -------------------------
 
 model Branch {
-  id               String   @id @default(uuid())
-  organizationId   String
-  name             String
-  address          String
-  contactNumber    String?
-  nextQueueNumber  Int      @default(1)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id              String   @id @default(uuid())
+  organizationId  String
+  name            String
+  address         String
+  contactNumber   String?
+  closedDates String[] @default([])
+  cancelMinutes Int @default(0)
+  graceMinutes Int @default(30)
+  nextQueueNumber Int      @default(1)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization     Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   staffAssignments BranchStaffAssignment[]
   operatingHours   BranchOperatingHour[]
   branchServices   BranchService[]
@@ -130,11 +149,11 @@ model BranchStaffAssignment {
 // -------------------------
 
 model BranchOperatingHour {
-  id        String  @id @default(uuid())
-  branchId  String
-  weekday   Weekday
-  opensAt   String  // 24-hour format: "09:00"
-  closesAt  String  // 24-hour format: "17:00"
+  id       String  @id @default(uuid())
+  branchId String
+  weekday  Weekday
+  opensAt  String // 24-hour format: "09:00"
+  closesAt String // 24-hour format: "17:00"
 
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
 
@@ -156,7 +175,7 @@ model Service {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization  Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   branchServices BranchService[]
 
   @@unique([organizationId, name])
@@ -173,9 +192,9 @@ model BranchService {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  branch   Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
-  service  Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  bookings Booking[]
+  branch       Branch       @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  service      Service      @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  bookings     Booking[]
   queueEntries QueueEntry[]
 
   @@unique([branchId, serviceId])
@@ -196,7 +215,7 @@ model Booking {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
-  customer      User         @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
+  customer      User          @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Restrict)
   branchService BranchService @relation(fields: [branchServiceId], references: [id], onDelete: Restrict)
   queueEntry    QueueEntry?
 
@@ -231,4 +250,43 @@ model QueueEntry {
   @@unique([branchId, queueNumber])
   @@index([branchId, status])
   @@index([branchId, createdAt])
+}
+
+model Session {
+  digest    String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model AccountToken {
+  id        String              @id @default(uuid())
+  userId    String
+  tokenHash String              @unique
+  purpose   AccountTokenPurpose
+  expiresAt DateTime
+  createdAt DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+}
+
+model Notice {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ category String
+ title String
+ message String
+ createdAt DateTime @default(now())
+ readAt DateTime?
+ sendAfter DateTime? @default(now())
+ attempts Int @default(0)
+ @@index([userId,createdAt])
+ @@index([sendAfter])
 }

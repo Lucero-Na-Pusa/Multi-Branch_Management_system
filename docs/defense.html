@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Pila · From reservation to service</title>
+  <style>
+    @font-face {
+      font-family: DM;
+      src: url(identity/dm-sans.woff2);
+    }
+    @font-face {
+      font-family: Wide;
+      src: url(identity-v2/unbounded.woff2);
+    }
+    html {
+      scroll-snap-type: y proximity;
+    }
+    body {
+      margin: 0;
+      background: #f8f7fb;
+      color: #530837;
+      font:
+        clamp(18px, 2vw, 36px)/1.45 DM,
+        sans-serif;
+    }
+    section {
+      box-sizing: border-box;
+      min-height: 100vh;
+      display: grid;
+      align-content: center;
+      gap: 3vh;
+      padding: 6vw;
+      scroll-snap-align: start;
+      break-after: page;
+    }
+    section:nth-child(odd) {
+      background: #530837;
+      color: white;
+    }
+    section:nth-child(odd) small {
+      color: #e3ff38;
+    }
+    h1,
+    h2 {
+      font:
+        500 clamp(30px, 4vw, 84px)/1.18 Wide,
+        sans-serif;
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(42px, 6vw, 110px);
+    }
+    p {
+      max-width: 48ch;
+      margin: 0;
+    }
+    small {
+      font-weight: bold;
+    }
+    figure {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 5vw;
+    }
+    img {
+      max-height: 65vh;
+      max-width: 52%;
+      border-radius: 12px;
+    }
+    @media (max-width: 700px) {
+      figure {
+        flex-direction: column;
+      }
+      img {
+        max-width: 100%;
+        max-height: 48vh;
+      }
+    }
+    @media print {
+      @page {
+        size: landscape;
+        margin: 0;
+      }
+      section {
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+  <section>
+    <small>Pila &nbsp; / &nbsp; 01</small>
+    <h1>From reservation<br />to service</h1>
+    <p>
+      Follow ticket #2 at East Annex. How do a customer and a staff member see
+      the same visit change?
+    </p>
+  </section>
+  <section>
+    <small>02 &nbsp; / &nbsp; Administration</small>
+    <h2>What makes a time available?</h2>
+    <p>
+      The administrator sets branch hours and service duration. The server
+      checks availability again when the customer selects a time.
+    </p>
+    <p>
+      In a test with two simultaneous requests for one slot, one reservation
+      succeeded and the other received a conflict.
+    </p>
+  </section>
+  <section>
+    <small>03 &nbsp; / &nbsp; Customer</small>
+    <figure>
+      <img
+        src="demo/ticket.png"
+        alt="Mobile appointments showing ticket 2 waiting, next in line"
+      />
+      <figcaption>
+        <h2>Check-in creates a ticket</h2>
+        <p>
+          One visit is now in the queue. The customer sees how many people are
+          ahead without seeing their details.
+        </p>
+      </figcaption>
+    </figure>
+  </section>
+  <section>
+    <small>04 &nbsp; / &nbsp; Staff</small>
+    <figure>
+      <figcaption>
+        <h2>Serving ticket #2</h2>
+        <p>
+          The branch now has one active service. Completing it updates the
+          customer’s history on the next refresh.
+        </p>
+      </figcaption>
+      <img
+        src="demo/staff.png"
+        alt="East Annex dashboard with zero waiting and one serving"
+      />
+    </figure>
+  </section>
+  <section>
+    <small>05 &nbsp; / &nbsp; Defense</small>
+    <h2>Why poll every three seconds?</h2>
+    <p>
+      Polling works with the existing API. Updates can lag by a refresh cycle
+      plus network time. Hidden tabs pause these reads and refresh on return.
+    </p>
+    <p>
+      At higher traffic, measure requests per branch and update delay before
+      choosing a push mechanism.
+    </p>
+  </section>
+  <section>
+    <small>06 &nbsp; / &nbsp; Evidence and limits</small>
+    <h2>What did we verify?</h2>
+    <p>
+      Separate Chromium sessions tested booking, reload, check-in and completion
+      against local PostgreSQL. We also tested failed reads, keyboard retry and
+      320-pixel layouts.
+    </p>
+    <p>
+      The automated check-in test moves a fixture to today. Production load,
+      assistive technology and deployment still need separate validation.
+    </p>
+  </section>
+</html>
