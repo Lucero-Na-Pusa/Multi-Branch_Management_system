@@ -5,6 +5,7 @@ const legend = {
   Booked: "Upcoming",
   Done: "Completed",
   Cancelled: "Cancelled",
+  Missed: "Missed",
 };
 const monthFormat = new Intl.DateTimeFormat("en-US", {
   month: "long",

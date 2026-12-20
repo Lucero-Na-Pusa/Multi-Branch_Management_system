@@ -1,3 +1,4 @@
+import { notify, midnight, manilaDate } from "./operations.js";
 import { Router } from "express";
 import { z } from "zod";
 import db from "./config/database.js";
@@ -7,6 +8,23 @@ export const management = Router();
 const text = z.string().trim().min(1).max(120);
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const change = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("deadlines"),
+    branchId: text,
+    cancelMinutes: z.int().min(0).max(10080),
+    graceMinutes: z.int().min(0).max(1440),
+  }),
+  z.strictObject({
+    kind: z.literal("closure"),
+    branchId: text,
+    date: z.iso.date(),
+    closed: z.boolean(),
+  }),
+  z.strictObject({
+    kind: z.literal("announcement"),
+    branchId: text,
+    message: z.string().trim().min(1).max(500),
+  }),
   z.strictObject({ kind: z.literal("organization"), name: text }),
   z.strictObject({ kind: z.literal("createOrganization"), name: text }),
   z.strictObject({ kind: z.literal("deleteOrganization"), confirmation: text }),
@@ -83,6 +101,9 @@ management.get("/admin/:org", async (req, res) => {
               name: true,
               address: true,
               operatingHours: true,
+              closedDates: true,
+              cancelMinutes: true,
+              graceMinutes: true,
               branchServices: {
                 select: {
                   id: true,
@@ -122,6 +143,7 @@ management.get("/admin/:org/analytics", async (req, res) => {
   });
 
   const bookingStatuses = [
+    "MISSED",
     "PENDING",
     "CONFIRMED",
     "CANCELLED",
@@ -321,9 +343,55 @@ management.post("/admin/:org", async (req, res) => {
     }
     const branchId = data.kind === "branch" ? data.id! : data.branchId;
     await lockBranch(tx, branchId);
-    await tx.branch.findUniqueOrThrow({
+    const branch = await tx.branch.findUniqueOrThrow({
       where: { id: branchId, organizationId },
     });
+    if (data.kind === "deadlines") {
+      const { cancelMinutes, graceMinutes } = data;
+      await tx.branch.update({
+        where: { id: branchId },
+        data: { cancelMinutes, graceMinutes },
+      });
+      return { message: "Deadlines saved." };
+    }
+    if (data.kind === "closure") {
+      const dates = new Set(branch.closedDates);
+      if (data.closed) {
+        if (data.date < manilaDate(new Date()))
+          return "Choose today or a future date.";
+        const start = midnight(data.date);
+        if (
+          await tx.booking.count({
+            where: {
+              branchService: { branchId },
+              scheduledAt: { gte: start, lt: new Date(+start + 86400000) },
+              status: { in: ["CONFIRMED", "PENDING"] },
+            },
+          })
+        )
+          return "Resolve active bookings before closing this date.";
+        dates.add(data.date);
+      } else dates.delete(data.date);
+      await tx.branch.update({
+        where: { id: branchId },
+        data: { closedDates: [...dates].sort() },
+      });
+      return { message: data.closed ? "Date closed." : "Date reopened." };
+    }
+    if (data.kind === "announcement") {
+      await notify(
+        tx,
+        {
+          bookings: {
+            some: { branchService: { branchId }, status: "CONFIRMED" },
+          },
+        },
+        "branchAlerts",
+        "Branch announcement",
+        branch.name + " · " + data.message,
+      );
+      return { message: "Announcement queued for subscribers." };
+    }
     if (data.kind === "branch") {
       await tx.branch.update({
         where: { id: branchId },

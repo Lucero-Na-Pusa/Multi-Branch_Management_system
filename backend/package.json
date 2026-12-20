@@ -6,6 +6,7 @@
     "start": "node build/src/server.js",
     "generate": "prisma generate --config prisma7.config.ts",
     "migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "bootstrap": "node build/src/bootstrap.js",
     "seed": "node prisma/seed.mjs",
     "test": "npm run build && node --test tests/*.test.mjs"
   },

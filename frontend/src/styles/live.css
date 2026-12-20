@@ -54,6 +54,7 @@
   min-width: min(136px, 100%);
 }
 .portal input,
+.portal textarea,
 .portal select {
   width: 100%;
   background: var(--surface);
@@ -270,7 +271,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .portal nav button {
+  .portal nav button:not(.visit-calendar *) {
     font-size: 0.8125rem;
     gap: 5px;
     padding: 6px;
@@ -359,4 +360,70 @@
 }
 .portal .org-action > div {
   min-width: 0;
+}
+
+.portal textarea {
+  resize: vertical;
+  color: var(--strong);
+}
+.portal :is(a, button, select, textarea, input):focus-visible {
+  outline: 3px solid var(--strong);
+  outline-offset: 3px;
+}
+.portal .org-action p {
+  overflow-wrap: anywhere;
+}
+.portal button[disabled] {
+  cursor: not-allowed;
+}
+
+.portal .notice-item {
+  padding: 16px;
+  gap: 8px;
+  border-radius: 12px;
+  background: var(--booked);
+  color: var(--on-booked);
+  overflow-wrap: anywhere;
+}
+.portal .notice-item.read {
+  background: var(--surface);
+  color: var(--strong);
+  border-left-color: var(--border);
+}
+.portal .days [data-status="Missed"],
+.portal .calendar-key [data-status="Missed"]::before {
+  background: var(--cancelled);
+  color: var(--on-cancelled);
+  outline: 1px dashed currentColor;
+  outline-offset: -2px;
+}
+[data-theme="dark"] .portal header a img {
+  filter: brightness(0) invert(1);
+}
+@media (max-width: 380px) {
+  .portal nav button:not(.visit-calendar *) {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .portal nav button svg {
+    display: none;
+  }
+  .portal .summary:not(.analytics *) {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    padding: 6px 14px;
+  }
+  .portal .summary:not(.analytics *) div {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-left: none;
+    padding: 4px;
+  }
+  .portal .summary:not(.analytics *) div + div {
+    border-top: 1px solid var(--plum-500);
+  }
+  .portal .summary dd {
+    font-size: 1.25rem;
+  }
 }

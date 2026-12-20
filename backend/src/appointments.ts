@@ -1,3 +1,4 @@
+import { notify, deadlines, midnight } from "./operations.js";
 import { Router } from "express";
 import { z } from "zod";
 import db from "./config/database.js";
@@ -37,6 +38,7 @@ async function slots(tx: Tx, uid: string, id: string, date: string) {
   const duration = offer.durationMinutes * minute;
   if (
     offer.service.organizationId !== offer.branch.organizationId ||
+    offer.branch.closedDates.includes(date) ||
     duration <= 0
   )
     return [];
@@ -95,7 +97,7 @@ appointments.post("/bookings", async (req, res) => {
       )
     )
       return null;
-    return tx.booking.create({
+    const created = await tx.booking.create({
       data: {
         customerId,
         branchServiceId,
@@ -103,6 +105,28 @@ appointments.post("/bookings", async (req, res) => {
         status: "CONFIRMED",
       },
     });
+    const details = await tx.branchService.findUniqueOrThrow({
+      where: { id: branchServiceId },
+      include: { branch: true, service: true },
+    });
+    const when = time.toLocaleString("en-PH", {
+      timeZone: "Asia/Manila",
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+    await notify(
+      tx,
+      { id: customerId },
+      "bookingConfirmations",
+      "Booking confirmed",
+      details.service.name +
+        " at " +
+        details.branch.name +
+        " on " +
+        when +
+        " (Manila).",
+    );
+    return created;
   });
   if (!booking) {
     res
@@ -123,7 +147,9 @@ appointments.get("/bookings", async (_req, res) => {
       branchServiceId: true,
       branchService: {
         select: {
-          branch: { select: { name: true } },
+          branch: {
+            select: { name: true, cancelMinutes: true, graceMinutes: true },
+          },
           service: { select: { name: true } },
         },
       },
@@ -136,7 +162,11 @@ appointments.get("/bookings", async (_req, res) => {
   // Expose a count only. Other customers and their tickets stay private.
   res.json(
     await Promise.all(
-      visits.map(async (visit) => {
+      visits.map(async (record) => {
+        const visit = {
+          ...record,
+          ...deadlines(record.scheduledAt, record.branchService.branch),
+        };
         const entry = visit.queueEntry;
         if (entry?.status !== "WAITING") return visit;
         const ahead = await db.queueEntry.count({
@@ -175,7 +205,13 @@ appointments.post("/bookings/:id/:action", async (req, res) => {
       (b.queueEntry && b.queueEntry.status !== "WAITING")
     )
       return false;
+    const policy = await tx.branch.findUniqueOrThrow({
+      where: { id: branchId },
+    });
+    const limits = deadlines(b.scheduledAt, policy);
     if (action === "cancel") {
+      if (Date.now() >= +limits.cancelUntil)
+        return "The cancellation deadline has passed.";
       if (b.queueEntry)
         await tx.queueEntry.update({
           where: { id: b.queueEntry.id },
@@ -183,6 +219,8 @@ appointments.post("/bookings/:id/:action", async (req, res) => {
         });
       await tx.booking.update({ where, data: { status: "CANCELLED" } });
     } else {
+      if (Date.now() > +limits.checkInUntil)
+        return "The check-in deadline has passed.";
       if (b.queueEntry || localDate(b.scheduledAt) !== localDate(new Date()))
         return false;
       const branch = await tx.branch.update({
@@ -198,9 +236,23 @@ appointments.post("/bookings/:id/:action", async (req, res) => {
           queueNumber: branch.nextQueueNumber - 1,
         },
       });
+      await notify(
+        tx,
+        { id: customerId },
+        "queueReminders",
+        "Queue reminder",
+        branch.name +
+          " · Ticket #" +
+          (branch.nextQueueNumber - 1) +
+          " is waiting. Stay nearby and check Appointments for your turn.",
+      );
     }
     return true;
   });
+  if (typeof result === "string") {
+    res.status(409).json({ error: result });
+    return;
+  }
   if (!result) {
     res.status(409).json({
       error:
@@ -274,13 +326,20 @@ appointments.post("/queue/:id/walk-ins", async (req, res) => {
   res.status(201).json(entry);
 });
 
-
 appointments.get("/queue/:id", async (req, res) => {
   const branch = await db.branch.findUniqueOrThrow({
     where: { id: req.params.id, ...staff(res.locals.uid) },
     select: {
       queueEntries: {
-        where: { status: { in: ["WAITING", "SERVING"] } },
+        where: {
+          OR: [
+            { status: { in: ["WAITING", "SERVING"] } },
+            {
+              status: "SKIPPED",
+              createdAt: { gte: midnight(localDate(new Date())) },
+            },
+          ],
+        },
         orderBy: { queueNumber: "asc" },
         select: {
           id: true,
@@ -299,13 +358,19 @@ appointments.post("/queue/:id", async (req, res) => {
   const { entryId, status } = z
     .strictObject({
       entryId: z.string(),
-      status: z.enum(["SERVING", "COMPLETED", "SKIPPED", "CANCELLED"]),
+      status: z.enum([
+        "SERVING",
+        "COMPLETED",
+        "SKIPPED",
+        "CANCELLED",
+        "RECALL",
+      ]),
     })
     .parse(req.body);
   const branchId = req.params.id;
   const result = await db.$transaction(async (tx) => {
     await lockBranch(tx, branchId);
-    await tx.branch.findUniqueOrThrow({
+    const branch = await tx.branch.findUniqueOrThrow({
       where: { id: branchId, ...staff(res.locals.uid) },
     });
     const entry = await tx.queueEntry.findUniqueOrThrow({
@@ -316,17 +381,48 @@ appointments.post("/queue/:id", async (req, res) => {
       (await tx.queueEntry.count({ where: { branchId, status: "SERVING" } }))
     )
       return false;
-    if (entry.status !== (status === "COMPLETED" ? "SERVING" : "WAITING"))
+    const recall = status === "RECALL";
+    if (
+      entry.status !==
+      (recall ? "SKIPPED" : status === "COMPLETED" ? "SERVING" : "WAITING")
+    )
       return false;
-    await tx.queueEntry.update({ where: { id: entryId }, data: { status } });
+    if (recall && localDate(entry.createdAt) !== localDate(new Date()))
+      return false;
+    await tx.queueEntry.update({
+      where: { id: entryId },
+      data: { status: recall ? "WAITING" : status },
+    });
+    if (entry.customerId && (recall || status === "SERVING")) {
+      await notify(
+        tx,
+        { id: entry.customerId },
+        "queueReminders",
+        recall ? "Ticket recalled" : "Your turn",
+        branch.name +
+          " · Ticket #" +
+          entry.queueNumber +
+          (recall
+            ? " is back in the queue."
+            : " is being served. Please go to the counter."),
+      );
+    }
     if (entry.bookingId && status !== "SERVING")
       await tx.booking.update({
         where: {
           id: entry.bookingId,
-          status: "CONFIRMED",
+          status: recall ? "MISSED" : "CONFIRMED",
           branchServiceId: entry.branchServiceId,
         },
-        data: { status: status === "COMPLETED" ? "COMPLETED" : "CANCELLED" },
+        data: {
+          status: recall
+            ? "CONFIRMED"
+            : status === "SKIPPED"
+              ? "MISSED"
+              : status === "COMPLETED"
+                ? "COMPLETED"
+                : "CANCELLED",
+        },
       });
     return true;
   });

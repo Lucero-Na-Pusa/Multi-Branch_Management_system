@@ -1,6 +1,7 @@
+import { checkOperations, checkNotices, audit } from "./operations.mjs";
 import { verifyOrganizations } from "./organizations.mjs";
 import assert from "node:assert/strict";
-export async function verifyLive(browser, origin, db, linkFor, restart) {
+export async function verifyLive(browser, origin, db, linkFor, restart, inbox) {
   const errors = [];
   const url = origin + "/api/live";
   const post = (page, path, data) =>
@@ -277,6 +278,18 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   console.log(
     "Competing sessions, customer isolation, date guard and cancellation passed",
   );
+  await checkOperations({
+    admin,
+    customer,
+    staff,
+    button,
+    post,
+    slots,
+    book,
+    date,
+    narrow,
+    capture,
+  });
   await button(customer, "Explore").click();
   await customer
     .getByLabel("Search branches and services")
@@ -306,6 +319,7 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   await customer.getByText("Ticket #2 · Waiting").waitFor();
   await customer.getByText("Next in line").waitFor();
   await capture(customer, "ticket");
+  await audit(customer, "appointments");
   await button(staff, "Staff queue").click();
 
   await button(staff, "Serve").waitFor();
@@ -321,6 +335,14 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   await search.fill("unknown");
   await staff.getByText("No matching tickets.").first().waitFor();
   await search.fill("");
+  staff.once("dialog", (d) => d.accept());
+  await button(staff, "Skip").click();
+  await button(staff, "Recall").waitFor();
+  await customer.getByText("Ticket #2 · Skipped").waitFor();
+  await capture(staff, "recall");
+  await audit(staff, "staff queue");
+  await button(staff, "Recall").click();
+  await customer.getByText("Ticket #2 · Waiting").waitFor();
   await button(staff, "Serve").click();
   await customer.getByText("Ticket #2 · Serving").waitFor();
   await capture(staff, "staff");
@@ -421,6 +443,20 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   console.log(
     "History rebooking preserved the exact offering through confirmation and reload",
   );
+  await checkNotices({
+    admin,
+    customer,
+    staff,
+    button,
+    post,
+    saved,
+    db,
+    url,
+    date,
+    narrow,
+    capture,
+    inbox,
+  });
   await button(customer, "Account").click();
   await customer.getByText("customer@pila.example").waitFor();
   await button(customer, "Dark mode").click();
@@ -437,6 +473,7 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   assert.equal((await customer.request.get(url + "/me")).status(), 401);
   await narrow(customer);
   await capture(customer, "signin");
+  await audit(customer, "sign in");
   const tickets = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
       post(staff, "/queue/east/walk-ins", {
@@ -522,6 +559,7 @@ export async function verifyLive(browser, origin, db, linkFor, restart) {
   assert.equal(await reminders.isChecked(), !initial);
   await narrow(customer);
   await capture(customer, "profile");
+  await audit(customer, "profile");
   await customer.getByLabel("Current password").fill("invalid-password");
   await customer.getByLabel("New password").fill("new-test-password");
   await button(customer, "Update password").click();

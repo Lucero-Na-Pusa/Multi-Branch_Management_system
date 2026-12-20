@@ -19,6 +19,7 @@ enum OrganizationRole {
 enum BookingStatus {
   PENDING
   CONFIRMED
+  MISSED
   CANCELLED
   COMPLETED
 }
@@ -65,6 +66,7 @@ model User {
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
+  notices Notice[]
   sessions         Session[]
   accountTokens    AccountToken[]
   memberships      OrganizationMembership[]
@@ -113,6 +115,9 @@ model Branch {
   name            String
   address         String
   contactNumber   String?
+  closedDates String[] @default([])
+  cancelMinutes Int @default(0)
+  graceMinutes Int @default(30)
   nextQueueNumber Int      @default(1)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -269,4 +274,19 @@ model AccountToken {
 
   @@index([userId, purpose])
   @@index([expiresAt])
+}
+
+model Notice {
+ id String @id @default(uuid())
+ userId String
+ user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+ category String
+ title String
+ message String
+ createdAt DateTime @default(now())
+ readAt DateTime?
+ sendAfter DateTime? @default(now())
+ attempts Int @default(0)
+ @@index([userId,createdAt])
+ @@index([sendAfter])
 }

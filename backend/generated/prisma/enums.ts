@@ -20,6 +20,7 @@ export type OrganizationRole = (typeof OrganizationRole)[keyof typeof Organizati
 export const BookingStatus = {
   PENDING: 'PENDING',
   CONFIRMED: 'CONFIRMED',
+  MISSED: 'MISSED',
   CANCELLED: 'CANCELLED',
   COMPLETED: 'COMPLETED'
 } as const

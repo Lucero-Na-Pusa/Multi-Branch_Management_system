@@ -102,12 +102,9 @@ live.post(["/login", "/register"], async (req, res) => {
     /^[a-f0-9]{128}$/.test(stored) &&
     timingSafeEqual(key, Buffer.from(stored, "hex"));
   if (register && user && (user.emailVerified || !matches)) {
-    res
-      .status(409)
-      .json({
-        error:
-          "Account unavailable. Sign in or check your registration details.",
-      });
+    res.status(409).json({
+      error: "Account unavailable. Sign in or check your registration details.",
+    });
     return;
   }
   if (!register && (!user || !matches)) {
@@ -177,12 +174,10 @@ live.post(["/login", "/register"], async (req, res) => {
       `,
       });
     } catch {
-      res
-        .status(503)
-        .json({
-          error:
-            "Verification email unavailable. Try registering again with the same email and password.",
-        });
+      res.status(503).json({
+        error:
+          "Verification email unavailable. Try registering again with the same email and password.",
+      });
       return;
     }
     res.status(202).json({
@@ -443,6 +438,32 @@ live.get("/me", async (_req, res) => {
       },
     }),
   );
+});
+live.get("/notices", async (_req, res) => {
+  res.json(
+    await db.notice.findMany({
+      where: { userId: res.locals.uid },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+      select: {
+        id: true,
+        title: true,
+        message: true,
+        createdAt: true,
+        readAt: true,
+      },
+    }),
+  );
+});
+live.post("/notices/read", async (req, res) => {
+  const { ids } = z
+    .strictObject({ ids: z.array(z.string()).max(50) })
+    .parse(req.body);
+  await db.notice.updateMany({
+    where: { userId: res.locals.uid, id: { in: ids }, readAt: null },
+    data: { readAt: new Date() },
+  });
+  res.json({ ok: true });
 });
 live.use(profile, appointments, management);
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {

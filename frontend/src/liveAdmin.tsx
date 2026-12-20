@@ -1,3 +1,4 @@
+import { Operations, type Rules } from "./liveOperations";
 import { Analytics } from "./liveFeatures";
 import { useState } from "react";
 import { Summary, Pending } from "./liveSummary";
@@ -10,7 +11,7 @@ type Member = {
 type Store = {
   memberships: Member[];
   name: string;
-  branches: (Item & {
+  branches: (Rules & {
     name: string;
     address: string;
     operatingHours: (Item & {
@@ -169,6 +170,7 @@ export function Admin({
             "Organization",
             "Branches",
             "Services & hours",
+            "Operations",
             "Users & staff",
             "Analytics",
           ].map((name) => (
@@ -280,13 +282,16 @@ export function Admin({
       {page !== "Analytics" &&
         page !== "Organization" &&
         branches.map((b) => (
-          <section className="panel stack" key={b.id}>
+          <section className="panel stack" key={b.id} aria-label={b.name}>
             <h2>{b.name}</h2>
             {page === "Branches" ? (
               editor("branch", { name: b.name, address: b.address }, b.id)
             ) : (
               <p>{b.address}</p>
             )}{" "}
+            {page === "Operations" && (
+              <Operations branch={b} path={path} act={act} />
+            )}
             {page === "Services & hours" && (
               <>
                 <h3>Services</h3>

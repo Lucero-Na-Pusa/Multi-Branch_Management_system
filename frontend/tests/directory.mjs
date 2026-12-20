@@ -61,7 +61,9 @@ const mail = createServer(async (req, res) => {
   res.end(JSON.stringify({ id: randomUUID() }));
 });
 function linkFor(address, key) {
-  const message = inbox.findLast((m) => [m.to].flat().includes(address));
+  const message = inbox.findLast(
+    (m) => [m.to].flat().includes(address) && m.html.includes("?" + key + "="),
+  );
   assert(message, "No test mail for " + address);
   const link = new URL(message.html.match(/href="([^"]+)"/)[1]);
   assert.equal(link.origin, appOrigin);
@@ -174,6 +176,50 @@ try {
   migrate();
   await click("Try again");
   await page.getByText("No branches listed yet").waitFor();
+  const setupEmail = "operator@example.test";
+  const setupCall = (action, body) =>
+    fetch(origin + "/api/live/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Pila": "1" },
+      body: JSON.stringify(body),
+    });
+  assert.equal(
+    (
+      await setupCall("register", {
+        email: setupEmail,
+        name: "First owner",
+        password: "local-setup-password",
+      })
+    ).status,
+    202,
+  );
+  const setup = () => run("build/src/bootstrap.js", setupEmail, "First studio");
+  assert.throws(setup);
+  assert.equal(
+    (
+      await setupCall("verify-email", {
+        token: new URL(linkFor(setupEmail, "verify"), origin).searchParams.get(
+          "verify",
+        ),
+      })
+    ).status,
+    200,
+  );
+  setup();
+  assert.throws(setup);
+  const owner = await db.query(
+    `SELECT m.role, o.id FROM "OrganizationMembership" m JOIN "Organization" o ON m."organizationId"=o.id JOIN "User" u ON u.id=m."userId" WHERE u.email=$1`,
+    [setupEmail],
+  );
+  assert.deepEqual(
+    owner.rows.map((m) => m.role),
+    ["ADMIN"],
+  );
+  await db.query('DELETE FROM "Organization" WHERE id=$1', [owner.rows[0].id]);
+  await db.query('DELETE FROM "User" WHERE email=$1', [setupEmail]);
+  console.log(
+    "Unseeded first admin, verification guard and second bootstrap refusal passed",
+  );
   run("prisma/seed.mjs");
   run("prisma/seed.mjs");
   const accounts = await db.query(`SELECT email, role, "branchId" FROM "User" u
@@ -267,7 +313,7 @@ try {
   await page.reload();
   await page.getByText("East Annex").waitFor();
   assert.deepEqual(errors, []);
-  await verifyLive(browser, origin, db, linkFor, start);
+  await verifyLive(browser, origin, db, linkFor, start, inbox);
   migrate();
   if (process.env.PILA_TEST_HTTPS === "1")
     await verifyHttps(browser, start, linkFor);

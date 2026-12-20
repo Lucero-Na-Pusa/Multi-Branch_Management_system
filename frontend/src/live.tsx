@@ -1,3 +1,4 @@
+import { Inbox, type Notice } from "./liveOperations";
 import { AccountForms, Recovery, WalkIn, recoveryMode } from "./liveFeatures";
 import { Summary, Pending } from "./liveSummary";
 import { api, useRead, type Action } from "./liveApi";
@@ -14,6 +15,7 @@ import "./styles/live.css";
 import { AuthPreview } from "./auth/AuthPreview";
 import { VisitCalendar } from "./customer/VisitCalendar";
 import {
+  Bell,
   Compass,
   Users,
   Settings,
@@ -37,6 +39,8 @@ type Entry = {
   branchService: { service: { name: string } };
 };
 type Visit = {
+  cancelUntil: string;
+  checkInUntil: string;
   branchServiceId: string;
   id: string;
   scheduledAt: string;
@@ -89,6 +93,7 @@ function App() {
   const [displayName, rename] = useState("");
   const [auth, setAuth] = useState(0);
   const { value: user, error: loadError } = useRead<User | null>("/me", auth);
+  const notices = useRead<Notice[]>(user ? "/notices" : "", version, true);
   const [register, toggle] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -96,6 +101,7 @@ function App() {
   const [organizationId, switchOrg] = useState("");
   const act: Action = async (path, body) => {
     if (busy) return false;
+    notify("");
     setBusy(true);
     setError("");
     try {
@@ -173,9 +179,11 @@ function App() {
     { name: "History", icon: History },
     ...(staff.length ? [{ name: "Staff queue", icon: Users }] : []),
     ...(admins.length ? [{ name: "Administration", icon: Settings }] : []),
+    { name: "Notifications", icon: Bell },
     { name: "Account", icon: UserRound },
   ];
   function navigate(name: string) {
+    notify("");
     select(name);
     setError("");
     window.scrollTo(0, 0);
@@ -200,6 +208,7 @@ function App() {
         )}
       </header>
       {error && <p role="alert">{error}</p>}
+      {notice && user && <p role="status">{notice}</p>}{" "}
       {busy && <p role="status">Saving…</p>}
       <fieldset disabled={busy} aria-busy={busy}>
         {loadError ? (
@@ -214,12 +223,22 @@ function App() {
               {pages.map(({ name, icon: Icon }) => (
                 <button
                   key={name}
+                  aria-description={
+                    name === "Notifications" &&
+                    notices.value?.some((n) => !n.readAt)
+                      ? "Unread notifications"
+                      : undefined
+                  }
                   aria-pressed={tab === name}
                   className={tab === name ? "" : "quiet"}
                   onClick={() => navigate(name)}
                 >
                   <Icon aria-hidden />
                   {name}
+                  {name === "Notifications" &&
+                    notices.value?.some((n) => !n.readAt) && (
+                      <span aria-hidden="true">●</span>
+                    )}
                 </button>
               ))}
             </nav>
@@ -227,7 +246,14 @@ function App() {
               <h1 id="workspace-title" tabIndex={-1}>
                 {tab}
               </h1>
-              {tab === "Account" ? (
+              {tab === "Notifications" ? (
+                <Inbox
+                  items={notices.value}
+                  error={notices.error}
+                  retry={notices.retry}
+                  act={act}
+                />
+              ) : tab === "Account" ? (
                 <section className="panel stack">
                   <div className="row">
                     <span className="avatar">
@@ -394,7 +420,9 @@ function Customer({
         ? ("Booked" as const)
         : v.status === "COMPLETED"
           ? ("Done" as const)
-          : ("Cancelled" as const),
+          : v.status === "MISSED"
+            ? ("Missed" as const)
+            : ("Cancelled" as const),
   }));
   const upcoming = calendar.filter((v) => v.status === "Booked").reverse();
   const visible = records.filter((v) =>
@@ -675,39 +703,47 @@ function Customer({
                       label(v.queueEntry.status)
                     : label(v.status)}
                 </strong>
+                {v.status === "MISSED" && v.queueEntry && (
+                  <small>
+                    Missed visit · Staff can recall skipped tickets on the same
+                    day.
+                  </small>
+                )}
                 {v.ahead !== undefined && (
                   <small>
                     {v.ahead === 0 ? "Next in line" : v.ahead + " ahead of you"}
                   </small>
                 )}
-                {history && ["COMPLETED", "CANCELLED"].includes(v.status) && (
-                  <div>
-                    {list &&
-                    !options.some(
-                      (o) => o.service.branchServiceId === v.branchServiceId,
-                    ) ? (
-                      <small>
-                        This service is no longer available at this branch.
-                      </small>
-                    ) : (
-                      <button
-                        className="quiet"
-                        disabled={!list}
-                        onClick={() => {
-                          pick(v.branchServiceId);
-                          change(today());
-                          navigate("Appointments");
-                        }}
-                      >
-                        Book again
-                      </button>
-                    )}
-                  </div>
-                )}
+                {history &&
+                  ["COMPLETED", "CANCELLED", "MISSED"].includes(v.status) && (
+                    <div>
+                      {list &&
+                      !options.some(
+                        (o) => o.service.branchServiceId === v.branchServiceId,
+                      ) ? (
+                        <small>
+                          This service is no longer available at this branch.
+                        </small>
+                      ) : (
+                        <button
+                          className="quiet"
+                          disabled={!list}
+                          onClick={() => {
+                            pick(v.branchServiceId);
+                            change(today());
+                            navigate("Appointments");
+                          }}
+                        >
+                          Book again
+                        </button>
+                      )}
+                    </div>
+                  )}
                 {v.status === "CONFIRMED" &&
                   v.queueEntry?.status !== "SERVING" && (
                     <div className="row">
                       {!v.queueEntry &&
+                        Date.now() <= Date.parse(v.checkInUntil) &&
                         new Date(Date.parse(v.scheduledAt) + 28800000)
                           .toISOString()
                           .startsWith(today()) && (
@@ -719,7 +755,17 @@ function Customer({
                             Check in
                           </button>
                         )}
+                      <small>
+                        Cancel before{" "}
+                        {new Date(v.cancelUntil).toLocaleString("en-PH", {
+                          dateStyle: "medium",
+                          timeStyle: "short",
+                          timeZone: "Asia/Manila",
+                        })}{" "}
+                        · Check in by {time(v.checkInUntil)} Manila
+                      </small>
                       <button
+                        disabled={Date.now() >= Date.parse(v.cancelUntil)}
                         className="quiet"
                         onClick={() =>
                           confirm("Cancel this appointment?") &&
@@ -771,7 +817,7 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
           type="search"
           value={query}
           onChange={(e) => search(e.target.value)}
-          placeholder="Number or service"
+          placeholder="Number, visitor or service"
         />
       </label>
       {!value ? (
@@ -799,7 +845,9 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
             >
               {(e.status === "WAITING"
                 ? ["SERVING", "SKIPPED", "CANCELLED"]
-                : ["COMPLETED"]
+                : e.status === "SKIPPED"
+                  ? ["RECALL"]
+                  : ["COMPLETED"]
               ).map((status) => (
                 <button
                   key={status}
@@ -816,7 +864,9 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
                     if (
                       (status === "SKIPPED" || status === "CANCELLED") &&
                       !confirm(
-                        "Cancel this visit and remove ticket #" +
+                        (status === "SKIPPED"
+                          ? "Skip until recalled today? Ticket #"
+                          : "Cancel this visit and remove ticket #") +
                           e.queueNumber +
                           "?",
                       )
@@ -829,6 +879,7 @@ function Queue({ branch, version, act }: Props & { branch: Place }) {
                     {
                       SERVING: "Serve",
                       SKIPPED: "Skip",
+                      RECALL: "Recall",
                       CANCELLED: "Cancel",
                       COMPLETED: "Complete",
                     }[status]

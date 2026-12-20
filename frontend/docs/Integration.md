@@ -22,6 +22,16 @@ Open [Explore](http://127.0.0.1:3000/directory) and [database health](http://127
 
 Skip the seed to see “No branches listed yet”. You can run `npm run seed` in `backend` later and select **Refresh**. Search for **Makati portrait** and open **East Wing**. Expect one 45-minute service and two Monday opening periods. The inactive service should be absent.
 
+### First administrator
+
+On a new installation, apply all migrations and build the backend. Skip the demo seed. Configure APP_BASE_URL, RESEND_API_KEY and RESEND_FROM on the server, then register and verify the designated account. A trusted database operator runs the following from the backend directory against the intended database, replacing both examples.
+
+```sh
+npm run bootstrap -- owner@example.org "Example Studio"
+```
+
+The command creates the first organization and admin membership in one transaction. It refuses unverified accounts or a database that already has an administrator. Reload the app and open Administration. No public endpoint grants the first administrator role.
+
 ### Demo accounts
 
 Use a URL such as `postgresql://USER:PASSWORD@127.0.0.1:5432/pila_demo`. The seed requires loopback, no URL options and a non-production environment. It inserts missing fixture IDs in one transaction. Repeating it preserves existing records. Reserve this database for synthetic data.

@@ -1,3 +1,4 @@
+import { startOperations } from "./operations.js";
 import express from "express";
 import { resolve } from "node:path";
 import prisma from "./config/database.js";
@@ -73,6 +74,7 @@ app.get("/directory", (_req, res) => {
 app.use("/dist", express.static(resolve(frontend, "dist")));
 
 const server = app.listen(PORT, HOST, () => {
+  startOperations();
   const address = server.address();
   if (address && typeof address !== "string") {
     console.log(`Server running at http://${HOST}:${address.port}`);
