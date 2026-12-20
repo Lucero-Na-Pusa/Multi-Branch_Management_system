@@ -515,6 +515,7 @@ export async function verifyLive(browser, origin, db, linkFor, restart, inbox) {
     "true",
   );
   await narrow(customer);
+  await audit(customer, "account dark");
   await button(customer, "Dark mode").click();
   await button(customer, "Sign out").click();
   await button(customer, "Sign in").waitFor();

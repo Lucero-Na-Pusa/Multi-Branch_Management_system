@@ -1,4 +1,5 @@
 import { verifyHttps } from "./https.mjs";
+import { audit, verifyAuditGate } from "./operations.mjs";
 import { verifyRecovery } from "./recovery.mjs";
 import { createServer } from "node:http";
 import { verifyLive } from "./live.mjs";
@@ -312,6 +313,8 @@ try {
   await page.getByText("East Annex").waitFor();
   await page.reload();
   await page.getByText("East Annex").waitFor();
+  await audit(page, "directory");
+  await verifyAuditGate(browser);
   assert.deepEqual(errors, []);
   await verifyLive(browser, origin, db, linkFor, start, inbox);
   migrate();
@@ -324,6 +327,20 @@ try {
     (value) => {
       rejectMail = value;
     },
+    () =>
+      execFileSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          'const [{ pruneExpiredAuth }, { default: prisma }] = await Promise.all([import("./build/src/operations.js"), import("./build/src/config/database.js")]); try { await pruneExpiredAuth(); } finally { await prisma.$disconnect(); }',
+        ],
+        {
+          cwd: process.env.PILA_RELEASE_BACKEND || backend,
+          env: { ...process.env, DATABASE_URL: connection.href },
+          stdio: "inherit",
+        },
+      ),
   );
   console.log(
     "PostgreSQL, directory API, browser search, details, refresh and recovery passed",

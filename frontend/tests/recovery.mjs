@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
-export async function verifyRecovery(db, linkFor, restart, failMail) {
+export async function verifyRecovery(db, linkFor, restart, failMail, prune) {
+  assert.equal(typeof prune, "function", "Expected prune callback");
   let base = await restart();
   const email = "recovery@example.org";
   const password = "temporary-local-only";
@@ -108,9 +109,172 @@ export async function verifyRecovery(db, linkFor, restart, failMail) {
   );
   assert.equal((await reset(latest)).status, 400);
   base = await restart();
-  await login("replacement-local-only");
+  const activeSession = await login("replacement-local-only");
+  assert.equal((await call("me", undefined, activeSession)).status, 200);
+  assert.equal((await forgot()).status, 200);
+  const activeReset = token("reset");
+  const pendingEmail = "prune-pending@example.org";
+  assert.equal(
+    (
+      await call("register", {
+        email: pendingEmail,
+        password: "pending-local-only",
+        name: "Pending prune test",
+      })
+    ).status,
+    202,
+  );
+  const activeVerify = new URL(
+    linkFor(pendingEmail, "verify"),
+    base,
+  ).searchParams.get("verify");
+  const {
+    rows: [{ id: userId }],
+  } = await db.query('SELECT id FROM "User" WHERE email=$1', [email]);
+  const {
+    rows: [{ id: pendingUserId }],
+  } = await db.query('SELECT id FROM "User" WHERE email=$1', [pendingEmail]);
+  // Match Prisma's UTC TIMESTAMP(3) storage regardless of host or PostgreSQL session TimeZone.
+  const expiredAt = new Date(Date.now() - 3600_000).toISOString();
+  await db.query(
+    'INSERT INTO "Session" (digest, "userId", "expiresAt") VALUES ($1, $2, $3::timestamptz AT TIME ZONE \'UTC\')',
+    ["expired-session-prune-test", userId, expiredAt],
+  );
+  await db.query(
+    `INSERT INTO "AccountToken" (id, "userId", "tokenHash", purpose, "expiresAt") VALUES
+      ($1, $2, $3, 'PASSWORD_RESET', $4::timestamptz AT TIME ZONE 'UTC'),
+      ($5, $2, $6, 'EMAIL_VERIFICATION', $4::timestamptz AT TIME ZONE 'UTC')`,
+    [
+      "expired-reset-prune-test",
+      userId,
+      "expired-reset-hash-prune-test",
+      expiredAt,
+      "expired-verify-prune-test",
+      "expired-verify-hash-prune-test",
+    ],
+  );
+  const seededIds = ["expired-reset-prune-test", "expired-verify-prune-test"];
+  const counts = async () => {
+    const cutoff = new Date().toISOString();
+    return {
+      expiredSessions: Number(
+        (
+          await db.query(
+            'SELECT count(*) FROM "Session" WHERE "userId"=$1 AND "expiresAt" <= ($2::timestamptz AT TIME ZONE \'UTC\')',
+            [userId, cutoff],
+          )
+        ).rows[0].count,
+      ),
+      activeSessions: Number(
+        (
+          await db.query(
+            'SELECT count(*) FROM "Session" WHERE "userId"=$1 AND "expiresAt" > ($2::timestamptz AT TIME ZONE \'UTC\')',
+            [userId, cutoff],
+          )
+        ).rows[0].count,
+      ),
+      expiredTokens: Number(
+        (
+          await db.query(
+            'SELECT count(*) FROM "AccountToken" WHERE "userId"=$1 AND "expiresAt" <= ($2::timestamptz AT TIME ZONE \'UTC\')',
+            [userId, cutoff],
+          )
+        ).rows[0].count,
+      ),
+      activeResetTokens: Number(
+        (
+          await db.query(
+            `SELECT count(*) FROM "AccountToken" WHERE "userId"=$1 AND purpose='PASSWORD_RESET' AND "expiresAt" > ($2::timestamptz AT TIME ZONE 'UTC')`,
+            [userId, cutoff],
+          )
+        ).rows[0].count,
+      ),
+      activeVerifyTokens: Number(
+        (
+          await db.query(
+            `SELECT count(*) FROM "AccountToken" WHERE "userId"=$1 AND purpose='EMAIL_VERIFICATION' AND "expiresAt" > ($2::timestamptz AT TIME ZONE 'UTC')`,
+            [pendingUserId, cutoff],
+          )
+        ).rows[0].count,
+      ),
+    };
+  };
+  assert.deepEqual(await counts(), {
+    expiredSessions: 1,
+    activeSessions: 1,
+    expiredTokens: 2,
+    activeResetTokens: 1,
+    activeVerifyTokens: 1,
+  });
+  await prune();
+  check(
+    "Expired sessions and tokens pruned while active records remain",
+    await counts(),
+    {
+      expiredSessions: 0,
+      activeSessions: 1,
+      expiredTokens: 0,
+      activeResetTokens: 1,
+      activeVerifyTokens: 1,
+    },
+  );
+  assert.equal(
+    (
+      await db.query('SELECT digest FROM "Session" WHERE digest=$1', [
+        "expired-session-prune-test",
+      ])
+    ).rowCount,
+    0,
+  );
+  assert.equal(
+    (
+      await db.query('SELECT id FROM "AccountToken" WHERE id = ANY($1)', [
+        seededIds,
+      ])
+    ).rowCount,
+    0,
+  );
+  const globalAfter = new Date().toISOString();
+  assert.equal(
+    Number(
+      (
+        await db.query(
+          'SELECT count(*) FROM "Session" WHERE "expiresAt" <= ($1::timestamptz AT TIME ZONE \'UTC\')',
+          [globalAfter],
+        )
+      ).rows[0].count,
+    ),
+    0,
+  );
+  assert.equal(
+    Number(
+      (
+        await db.query(
+          'SELECT count(*) FROM "AccountToken" WHERE "expiresAt" <= ($1::timestamptz AT TIME ZONE \'UTC\')',
+          [globalAfter],
+        )
+      ).rows[0].count,
+    ),
+    0,
+  );
+  assert.equal((await call("me", undefined, activeSession)).status, 200);
+  await prune();
+  assert.deepEqual(await counts(), {
+    expiredSessions: 0,
+    activeSessions: 1,
+    expiredTokens: 0,
+    activeResetTokens: 1,
+    activeVerifyTokens: 1,
+  });
+  assert.equal((await call("me", undefined, activeSession)).status, 200);
+  assert.equal(
+    (await call("verify-email", { token: activeVerify })).status,
+    200,
+  );
+  assert.equal((await reset(activeReset)).status, 200);
+  assert.equal((await call("me", undefined, activeSession)).status, 401);
 
   console.log(
-    "Production mode, secure cookie flags, demo denial, revoked sessions, expired and replaced links passed",
+    "Production mode, secure cookie flags, demo denial, revoked sessions, expired and replaced links, and auth pruning passed",
   );
 }
