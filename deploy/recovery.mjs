@@ -6,6 +6,7 @@ import {
   openSync,
   closeSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
@@ -52,14 +53,19 @@ if (action === "backup" && !path) {
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const file = join(folder, "pila-" + Date.now() + ".dump");
   const before = fingerprint("pila");
-  transfer(file, true, ["pg_dump", "-U", "postgres", "-Fc", "-d", "pila"]);
-  transfer(file, false, ["pg_restore", "--list"]);
-  assert.equal(
-    fingerprint("pila"),
-    before,
-    "Database changed. Pause writes and repeat the backup.",
-  );
-  writeFileSync(file + ".manifest", before, { flag: "wx", mode: 0o600 });
+  try {
+    transfer(file, true, ["pg_dump", "-U", "postgres", "-Fc", "-d", "pila"]);
+    transfer(file, false, ["pg_restore", "--list"]);
+    assert.equal(
+      fingerprint("pila"),
+      before,
+      "Database changed. Pause writes and repeat the backup.",
+    );
+    writeFileSync(file + ".manifest", before, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    rmSync(file, { force: true });
+    throw error;
+  }
   console.log(file);
 } else if (action === "restore" && path) {
   const target = "pila_restore_" + randomUUID().replaceAll("-", "");

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { isDirectory } from "../build/src/directoryContract.js";
 
 const hour = { weekday: "MONDAY", opensAt: "09:00", closesAt: "17:00" };
@@ -93,18 +94,97 @@ test("production requires an HTTPS origin without a path or embedded credentials
 });
 
 test("trusted proxy must be an individual IP address", () => {
-  const result = spawnSync(process.execPath, ["build/src/server.js"], {
-    env: {
-      ...process.env,
-      PILA_PROXY_IP: "0.0.0.0/0",
-      APP_BASE_URL: "https://pila.test",
-      NODE_ENV: "production",
-      DATABASE_URL: "postgresql://localhost/unused",
-      PORT: "0",
-    },
-    encoding: "utf8",
-    timeout: 15000,
+  for (const value of [
+    "",
+    "0.0.0.0/0",
+    "172.29.244.2,172.29.244.3",
+    "loopback",
+  ]) {
+    const result = spawnSync(process.execPath, ["build/src/server.js"], {
+      env: {
+        ...process.env,
+        PILA_PROXY_IP: value,
+        APP_BASE_URL: "https://pila.test",
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://localhost/unused",
+        PORT: "0",
+      },
+      encoding: "utf8",
+      timeout: 15000,
+    });
+    assert.equal(result.status, 1, value);
+    assert.match(
+      result.stderr,
+      /PILA_PROXY_IP must be one proxy IP address/,
+      value,
+    );
+  }
+});
+
+test("trusted proxy scopes X-Forwarded-For rate-limit bucketing to the configured IP", async () => {
+  async function withServer(proxyIp, fn) {
+    const child = spawn(process.execPath, ["build/src/server.js"], {
+      env: {
+        ...process.env,
+        PILA_PROXY_IP: proxyIp,
+        APP_BASE_URL: "https://pila.test",
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://localhost/unused",
+        HOST: "127.0.0.1",
+        PORT: "0",
+      },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    try {
+      const origin = await new Promise((resolve, reject) => {
+        let stderr = "";
+        child.stderr.on("data", (d) => {
+          stderr += String(d);
+        });
+        child.once("error", reject);
+        child.once("exit", (code) =>
+          reject(new Error(`Server exited (${code}): ${stderr}`)),
+        );
+        child.stdout.on("data", (d) => {
+          const match = String(d).match(/Server running at (http:\/\/127\.0\.0\.1:\d+)/);
+          if (match) resolve(match[1]);
+        });
+      });
+      await fn(origin);
+    } finally {
+      if (child.exitCode === null) {
+        const exited = once(child, "exit");
+        child.kill();
+        await exited;
+      }
+    }
+  }
+
+  const attempt = async (origin, forwardedFor) =>
+    (
+      await fetch(origin + "/api/live/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Pila": "1",
+          "X-Forwarded-For": forwardedFor,
+        },
+        body: "{}",
+      })
+    ).status;
+
+  await withServer("127.0.0.1", async (origin) => {
+    const statuses = [];
+    for (let i = 0; i < 11; i++)
+      statuses.push(await attempt(origin, "198.51.100.1"));
+    assert.deepEqual(statuses, [...Array(10).fill(400), 429]);
+    assert.equal(await attempt(origin, "198.51.100.2"), 400);
   });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /PILA_PROXY_IP must be one proxy IP address/);
+
+  await withServer("192.0.2.1", async (origin) => {
+    const statuses = [];
+    for (let i = 1; i <= 11; i++)
+      statuses.push(await attempt(origin, `198.51.100.${i}`));
+    assert.deepEqual(statuses, [...Array(10).fill(400), 429]);
+  });
 });

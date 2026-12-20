@@ -7,7 +7,14 @@ services:
       context: .
       target: migrate
     secrets: [migration_url]
-    command: ["sh", "-ec", 'DATABASE_URL="$$(cat /run/secrets/migration_url)"; export DATABASE_URL; exec npm run migrate']
+    command:
+      - sh
+      - -ec
+      - |
+        DATABASE_URL="$$(tr -d '\r' < /run/secrets/migration_url)"
+        test -n "$$DATABASE_URL" || exit 1
+        export DATABASE_URL
+        exec npm run migrate
 
   app:
     build:
@@ -22,8 +29,8 @@ services:
       - sh
       - -ec
       - |
-        DATABASE_URL="$$(cat /run/secrets/runtime_url)"
-        RESEND_API_KEY="$$(cat /run/secrets/mail_key)"
+        DATABASE_URL="$$(tr -d '\r' < /run/secrets/runtime_url)"
+        RESEND_API_KEY="$$(tr -d '\r' < /run/secrets/mail_key)"
         test -n "$$DATABASE_URL" && test -n "$$RESEND_API_KEY" || exit 1
         export DATABASE_URL RESEND_API_KEY
         exec node build/src/server.js

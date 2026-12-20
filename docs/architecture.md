@@ -86,7 +86,7 @@ The [bootstrap command](../backend/src/bootstrap.ts) creates the first organizat
 | Staff recalls a skipped ticket created today | WAITING with its original number | CONFIRMED |
 | Check-in deadline passes without a ticket | None | MISSED after the expiry check |
 
-A branch can close today or a future date only after resolving active bookings on that date. Closure blocks new reservations and leaves walk-ins available. Changes to deadlines apply to existing bookings. Customers must cancel strictly before the start minus `cancelMinutes` (default 0). They may check in through the start plus `graceMinutes` (default 30), capped at the end of the Manila day.
+A branch can close today or a future date only after resolving active bookings on that date. Closure blocks new reservations and leaves walk-ins available. Changing or removing a weekly operating period must preserve the full duration of every active booking it covers from today onward. Changes to deadlines apply to existing bookings. Customers must cancel strictly before the start minus `cancelMinutes` (default 0). They may check in through the start plus `graceMinutes` (default 30), capped at the end of the Manila day.
 
 ## Missed visits and notifications
 

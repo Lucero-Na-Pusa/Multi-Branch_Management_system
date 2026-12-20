@@ -889,7 +889,8 @@ paths:
       summary: Apply one organization or branch change
       description: >-
         Choose a kind. Omit id to create a branch, offer or hours period. Members and staff must be
-        verified. Closing a date requires resolving active bookings first.
+        verified. Closing a date or changing or removing a weekly operating period requires
+        preserving or resolving active bookings first.
       security:
         - session: []
       responses:
