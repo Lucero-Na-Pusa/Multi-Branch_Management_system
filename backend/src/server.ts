@@ -1,5 +1,6 @@
 import { startOperations } from "./operations.js";
 import express from "express";
+import { isIP } from "node:net";
 import { resolve } from "node:path";
 import prisma from "./config/database.js";
 import { listBranches } from "./directory.js";
@@ -7,6 +8,11 @@ import { isDirectory } from "./directoryContract.js";
 import { live } from "./live.js";
 
 const app = express();
+const proxy = process.env.PILA_PROXY_IP;
+if (proxy !== undefined) {
+  if (!isIP(proxy)) throw Error("PILA_PROXY_IP must be one proxy IP address.");
+  app.set("trust proxy", proxy);
+}
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 const frontend = resolve("../frontend");

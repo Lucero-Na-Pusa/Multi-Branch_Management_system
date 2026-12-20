@@ -91,3 +91,20 @@ test("production requires an HTTPS origin without a path or embedded credentials
     }
   }
 });
+
+test("trusted proxy must be an individual IP address", () => {
+  const result = spawnSync(process.execPath, ["build/src/server.js"], {
+    env: {
+      ...process.env,
+      PILA_PROXY_IP: "0.0.0.0/0",
+      APP_BASE_URL: "https://pila.test",
+      NODE_ENV: "production",
+      DATABASE_URL: "postgresql://localhost/unused",
+      PORT: "0",
+    },
+    encoding: "utf8",
+    timeout: 15000,
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /PILA_PROXY_IP must be one proxy IP address/);
+});
