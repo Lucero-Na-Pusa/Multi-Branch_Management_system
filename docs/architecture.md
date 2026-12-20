@@ -94,7 +94,7 @@ A branch can close today or a future date only after resolving active bookings o
 
 Booking, queue and announcement transactions create `Notice` rows for verified users who enabled the relevant preference. Queue reminders cover check-in, recall and the start of service. Announcements target customers with a confirmed booking at that branch. The inbox shows the latest 50 notices. Reading a notice sets `readAt` independently of email delivery.
 
-The delivery task claims up to 20 due notices per pass, checks preferences again and skips queue reminders at least five minutes old. It uses the notice ID as an idempotency key and retries failed sends up to five total attempts. Without sender configuration, notices stay queued and the inbox still works. Verification and password recovery send links directly during the request.
+The delivery task claims up to 20 due notices per pass, checks preferences again and skips queue reminders at least five minutes old. It uses the notice ID as an idempotency key and retries failed sends up to five total attempts. Without sender configuration, notices stay queued and the inbox still works. Verification and password recovery send links directly during the request. Every ten minutes, `startOperations` also prunes expired `Session` and `AccountToken` rows without removing business records.
 
 ## Building from source
 
