@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { setTimeout as delay } from "node:timers/promises";
 
+const require = createRequire(import.meta.url);
+
 export async function audit(page, screen) {
-  if (!process.env.PILA_AXE) return;
-  await page.addScriptTag({ path: process.env.PILA_AXE });
+  const axe = process.env.PILA_AXE?.trim();
+  const mode = axe?.toLowerCase();
+  if (!axe || mode === "0" || mode === "false") return;
+  const path =
+    mode === "1" || mode === "true"
+      ? require.resolve("axe-core/axe.min.js")
+      : axe;
+  if (!(await page.evaluate(() => Boolean(window.axe))))
+    await page.addScriptTag({ path });
   const issues = await page.evaluate(async () =>
     (
       await window.axe.run(document, {
@@ -12,13 +22,59 @@ export async function audit(page, screen) {
           values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
         },
       })
-    ).violations.map((i) => [
-      i.id,
-      i.nodes[0].target,
-      i.nodes[0].failureSummary,
-    ]),
+    ).violations.map((i) => ({
+      id: i.id,
+      impact: i.impact,
+      nodes: i.nodes.map((n) => ({
+        target: n.target,
+        failureSummary: n.failureSummary,
+      })),
+    })),
   );
   console.log("Accessibility", screen, JSON.stringify(issues));
+  assert.deepEqual(
+    issues,
+    [],
+    `Accessibility violations on ${screen}: ${JSON.stringify(issues)}`,
+  );
+}
+export async function verifyAuditGate(browser) {
+  const previous = process.env.PILA_AXE;
+  const brokenHtml =
+    '<html><head><title></title></head><body><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="><button></button></body></html>';
+  const probe = await browser.newPage();
+  try {
+    await probe.setContent(brokenHtml);
+    for (const disabled of [undefined, "", "0", "false", "FALSE"]) {
+      if (disabled === undefined) delete process.env.PILA_AXE;
+      else process.env.PILA_AXE = disabled;
+      await audit(probe, "disabled probe");
+    }
+    for (const enabled of [
+      "1",
+      "true",
+      "TRUE",
+      require.resolve("axe-core/axe.min.js"),
+    ]) {
+      await probe.goto("about:blank");
+      await probe.setContent(brokenHtml);
+      process.env.PILA_AXE = enabled;
+      await assert.rejects(
+        () => audit(probe, `violation probe (${enabled})`),
+        /Accessibility violations on violation probe/,
+      );
+    }
+    await probe.goto("about:blank");
+    await probe.setContent(
+      '<html lang="en"><head><title>Accessible</title></head><body><main><h1>Clean</h1></main></body></html>',
+    );
+    process.env.PILA_AXE = "true";
+    await audit(probe, "clean probe");
+  } finally {
+    if (previous === undefined) delete process.env.PILA_AXE;
+    else process.env.PILA_AXE = previous;
+    await probe.close();
+  }
 }
 export async function checkOperations({
   admin,
