@@ -18,7 +18,7 @@ npm run build
 npm start
 ```
 
-Open [Explore](http://127.0.0.1:3000/directory) and [database health](http://127.0.0.1:3000/health). Express defaults to loopback on port 3000. The server reads `HOST` and `PORT` when set. The backend builds into `build/` to keep the checked-in generated files under `dist/` untouched.
+Open [Explore](http://127.0.0.1:3000/directory) and [database health](http://127.0.0.1:3000/health). Express defaults to loopback on port 3000. The server reads `HOST` and `PORT` when set. Run `npm run generate` in `backend` after installing dependencies and after schema changes. The compiler includes the generated Prisma client in `build/`.
 
 Skip the seed to see “No branches listed yet”. You can run `npm run seed` in `backend` later and select **Refresh**. Search for **Makati portrait** and open **East Wing**. Expect one 45-minute service and two Monday opening periods. The inactive service should be absent.
 
